@@ -73,7 +73,11 @@ def test_single_endpoint_preview_confirmation_and_history(app, monkeypatch):
             "/api/network/previews", json={"address": "::ffff:169.254.169.254", "port": open_port}
         )
         assert denied.status_code == 400
-        for address, port in [("localhost", open_port), ("::1%lo", open_port), ("::1", True)]:
+        for address, port in [
+            ("https://localhost", open_port),
+            ("::1%lo", open_port),
+            ("::1", True),
+        ]:
             invalid = client.post("/api/network/previews", json={"address": address, "port": port})
             assert invalid.status_code == 422, invalid.text
         assert calls == []

@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-  <a class="text-sm underline" href="/network">返回网络扫描</a>
+  <div class="flex flex-wrap gap-4 text-sm">
+    <a class="underline" href="/network">返回网络扫描</a>
+    <a class="underline" href="/network/hosts?environment={{ run.preview.environment | urlencode }}&amp;run_id={{ run.id }}">在主机清单查看本轮响应</a>
+  </div>
   <h1 class="mb-6 mt-3 text-2xl font-semibold">网络运行 #{{ run.id }}</h1>
   <section class="rounded-xl border border-black/10 bg-white p-6">
     <dl class="grid gap-4 text-sm sm:grid-cols-2">

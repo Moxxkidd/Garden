@@ -1,6 +1,9 @@
 """Use the managed Garden runtime for network observations and history."""
 
 import json
+from pathlib import Path
+from typing import Annotated
+from urllib.parse import urlencode
 
 import typer
 
@@ -8,10 +11,11 @@ from app.cli.local_api import LocalApiError, LocalScanApi
 from app.cli.paths import GardenPaths
 from app.cli.utils import handle_cli_error
 from app.cli.web_runtime import WebRuntimeError, WebRuntimeManager
+from app.core.errors import InputValidationError
 from app.core.settings import get_settings
 from app.schemas.network import LOCAL_NAME
 
-app = typer.Typer(help="预览、确认并读取单个 TCP 端点的网络观察。", no_args_is_help=True)
+app = typer.Typer(help="主机清单、范围预览与单端点 TCP 观察。", no_args_is_help=True)
 
 
 def _request(method, path, payload=None):
@@ -28,7 +32,7 @@ def _request(method, path, payload=None):
 
 @app.command()
 def preview(address: str, port: int, environment: str = LOCAL_NAME, location: str = LOCAL_NAME):
-    """预览一个已获授权的字面 IP 和 TCP 端口。"""
+    """通过已获授权的 IP 或主机名预览 TCP 端点。"""
     _request(
         "POST",
         "previews",
@@ -52,3 +56,110 @@ def runs():
 def show(run_id: int):
     """查看指定运行及其观察。"""
     _request("GET", f"runs/{run_id}")
+
+
+@app.command("show-preview")
+def show_preview(preview_id: str):
+    """查看冻结的端点选择和工作量。"""
+    _request("GET", f"previews/{preview_id}")
+
+
+@app.command("csv-preview")
+def csv_preview(file: Path, name: str, environment: str = LOCAL_NAME, location: str = LOCAL_NAME):
+    """预览资产方的 UTF-8 CSV。"""
+    try:
+        text = file.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        handle_cli_error(InputValidationError(f"无法读取 UTF-8 CSV：{error}"))
+        return
+    _request(
+        "POST",
+        "sources/previews",
+        dict(kind="csv", csv=text, name=name, environment=environment, location=location),
+    )
+
+
+@app.command("host-preview")
+def host_preview(
+    address: str, environment: str = LOCAL_NAME, location: str = LOCAL_NAME, name: str = "显式输入"
+):
+    """预览 IP 或主机名带来的候选地址。"""
+    _request(
+        "POST",
+        "sources/previews",
+        dict(
+            kind="explicit", address=address, name=name, environment=environment, location=location
+        ),
+    )
+
+
+@app.command("neighbors-preview")
+def neighbors_preview(
+    environment: str = LOCAL_NAME, location: str = LOCAL_NAME, name: str = "Linux IPv4 邻居"
+):
+    """预览受管实例的 Linux IPv4 邻居表。"""
+    _request(
+        "POST",
+        "sources/previews",
+        dict(kind="neighbors", name=name, environment=environment, location=location),
+    )
+
+
+@app.command("source-confirm")
+def source_confirm(preview_id: str):
+    """将预览的来源加入主机清单。"""
+    _request("POST", "sources", dict(preview_id=preview_id))
+
+
+@app.command()
+def sources(environment: str = LOCAL_NAME):
+    """列出环境中已确认的来源。"""
+    _request("GET", "sources?" + urlencode({"environment": environment}))
+
+
+@app.command()
+def hosts(
+    environment: str = LOCAL_NAME,
+    cidr: str | None = None,
+    source_id: list[str] | None = None,
+    run_id: int | None = None,
+):
+    """查看候选地址与来源，可选一次运行的响应。"""
+    query = {"environment": environment, "source_ids": source_id or []}
+    if cidr is not None:
+        query["cidr"] = cidr
+    if run_id is not None:
+        query["run_id"] = run_id
+    _request("GET", "hosts?" + urlencode(query, doseq=True))
+
+
+@app.command("scope-preview")
+def scope_preview(
+    environment: str = LOCAL_NAME,
+    location: str = LOCAL_NAME,
+    cidr: str | None = None,
+    source_id: list[str] | None = None,
+    endpoint: Annotated[
+        list[str] | None, typer.Option(help="按 IP=端口 填写，可重复指定。")
+    ] = None,
+):
+    """从已确认来源预览选中的 TCP 端点。"""
+    try:
+        endpoints = []
+        for value in endpoint or []:
+            address, port = value.rsplit("=", 1)
+            endpoints.append(dict(address=address, port=int(port)))
+    except ValueError:
+        handle_cli_error(InputValidationError("--endpoint 须使用 IP=端口。"))
+        return
+    _request(
+        "POST",
+        "previews",
+        dict(
+            environment=environment,
+            location=location,
+            cidr=cidr,
+            source_ids=source_id or [],
+            endpoints=endpoints,
+        ),
+    )

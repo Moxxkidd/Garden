@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+  <a class="text-sm underline" href="/network">返回网络扫描</a>
+  <h1 class="mb-6 mt-3 text-2xl font-semibold">主机清单</h1>
+  {% if error %}
+    <p class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error }}</p>
+  {% endif %}
+  {% if source_preview %}
+    <section class="mb-6 rounded-xl border border-black/10 bg-white p-6">
+      <h2 class="text-lg font-semibold">确认来源</h2>
+      <p class="mt-2 text-sm">{{ source_preview.name }} · {{ source_preview.entries | length }} 条记录 · {{ source_preview.location }}</p>
+      {% if source_preview.captured_at %}
+        <p class="mt-2 text-sm">读取时间 <time>{{ source_preview.captured_at.isoformat() }}</time></p>
+      {% endif %}
+      <ul class="mt-2 text-sm">
+        {% for entry in source_preview.entries %}
+          <li class="break-all">{{ entry.address }}{% if entry.hostname %} · {{ entry.hostname }}{% endif %}{% if entry.interface %} · {{ entry.interface }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <form action="/network/sources" method="post" hx-boost="false" class="mt-4">
+        <input type="hidden" name="preview_id" value="{{ source_preview.id }}" />
+        <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white" type="submit">确认加入清单</button>
+      </form>
+    </section>
+  {% endif %}
+  <section class="rounded-xl border border-black/10 bg-white p-6">
+    <h2 class="text-lg font-semibold">筛选已确认来源</h2>
+    <p class="mt-2 text-sm text-slate-600">CIDR 只筛选清单中的地址。候选的本轮响应默认为未知。</p>
+    <form action="/network/hosts" method="get" hx-boost="false" class="mt-4 space-y-4">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block text-sm">环境
+          <input class="mt-1 block w-full border border-slate-300 px-3 py-2" name="environment" value="{{ catalog.environment }}" maxlength="120" required />
+        </label>
+        <label class="block text-sm">CIDR
+          <input class="mt-1 block w-full border border-slate-300 px-3 py-2" name="cidr" value="{{ catalog.cidr or '' }}" placeholder="192.0.2.0/24" />
+        </label>
+      </div>
+      {% if catalog.sources %}
+        {% set kinds = {"csv": "资产方 CSV", "explicit": "显式 IP 或主机名", "neighbors": "Linux IPv4 邻居"} %}
+        <fieldset>
+          <legend class="text-sm font-medium">来源（留空使用当前环境的全部已确认来源）</legend>
+          {% for source in catalog.sources %}
+            <label class="mt-2 block break-words text-sm">
+              <input name="source_ids" type="checkbox" value="{{ source.id }}" {% if source.id in source_ids %}checked{% endif %} />
+              {{ source.name }} · {{ kinds[source.kind] }} · {{ source.location }}
+              {% if source.captured_at %} · 读取于 {{ source.captured_at.isoformat() }}{% endif %}
+              · 归档于 {{ source.imported_at.isoformat() }}
+            </label>
+          {% endfor %}
+        </fieldset>
+      {% endif %}
+      {% if catalog.run_id %}
+        <input type="hidden" name="run_id" value="{{ catalog.run_id }}" />
+      {% endif %}
+      <button class="rounded-lg border border-slate-300 px-4 py-2 text-sm" type="submit">应用筛选</button>
+    </form>
+  </section>
+  <section class="mt-6 rounded-xl border border-black/10 bg-white p-6">
+    <h2 class="text-lg font-semibold">候选主机（{{ catalog.hosts | length }}）</h2>
+    {% if catalog.run_id %}<p class="mt-2 text-sm">本轮响应依据运行 #{{ catalog.run_id }} 中与当前环境和地址匹配的证据。</p>{% endif %}
+    {% if catalog.hosts %}
+      <form action="/network/scope-preview" method="post" hx-boost="false" class="mt-4 space-y-4">
+        <input type="hidden" name="environment" value="{{ catalog.environment }}" />
+        {% if catalog.cidr %}<input type="hidden" name="cidr" value="{{ catalog.cidr }}" />{% endif %}
+        {% for source_id in source_ids %}<input type="hidden" name="source_ids" value="{{ source_id }}" />{% endfor %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead><tr><th scope="col">地址</th><th scope="col">别名</th><th scope="col">来源与来源时间</th><th scope="col">本轮响应</th></tr></thead>
+            <tbody class="divide-y divide-slate-200">
+              {% for host in catalog.hosts %}
+                <tr>
+                  <td class="py-2 pr-3">
+                    <label class="block">
+                      <input type="checkbox" name="addresses" value="{{ host.address }}" aria-label="选择 {{ host.address }}" />
+                      <span class="break-all font-mono">{{ host.address }}</span>
+                    </label>
+                  </td>
+                  <td class="pr-3">{{ host.aliases | join('、') or '—' }}</td>
+                  <td class="pr-3">
+                    {% for item in host.provenance %}
+                      <div>{{ source_names[item.source_id] }}{% if item.interface %} · {{ item.interface }}{% endif %} · {{ item.observed_at.isoformat() if item.observed_at else '来源时间未知' }}</div>
+                    {% endfor %}
+                  </td>
+                  <td>{{ host.response if host.response != 'unknown' else '未知' }}{% if host.observation %} · {{ host.observation.observed_at.isoformat() }}{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block text-sm">勾选地址的 TCP 端口（逗号分隔）
+            <input name="ports" class="mt-1 block w-full border border-slate-300 px-3 py-2" placeholder="22,443" required />
+          </label>
+          <label class="block text-sm">观察位置
+            <input name="location" class="mt-1 block w-full border border-slate-300 px-3 py-2" value="本地" maxlength="120" required />
+          </label>
+        </div>
+        <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white" type="submit">预览选中端点</button>
+      </form>
+    {% else %}
+      <p class="mt-2 text-sm" role="status">范围内没有候选地址。可补充自有名单或更改筛选。</p>
+    {% endif %}
+  </section>
+  <section class="mt-6 rounded-xl border border-black/10 bg-white p-6">
+    <h2 class="text-lg font-semibold">添加来源</h2>
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <form action="/network/sources/previews" method="post" enctype="multipart/form-data" hx-boost="false" class="space-y-3">
+        <input type="hidden" name="kind" value="csv" />
+        <input type="hidden" name="environment" value="{{ catalog.environment }}" />
+        <label class="block text-sm">资产方 CSV
+          <input name="csv_file" type="file" accept=".csv,text/csv" class="mt-1 block w-full" required />
+        </label>
+        <p class="text-sm">UTF-8。字段 address 必填，hostname 和 observed_at 可选。</p>
+        <label class="block text-sm">CSV 来源名称
+          <input name="name" class="mt-1 block w-full border border-slate-300 px-3 py-2" maxlength="120" required />
+        </label>
+        <button class="rounded-lg border border-slate-300 px-4 py-2 text-sm" type="submit">预览 CSV</button>
+      </form>
+      <form action="/network/sources/previews" method="post" hx-boost="false" class="space-y-3">
+        <input type="hidden" name="kind" value="explicit" />
+        <input type="hidden" name="environment" value="{{ catalog.environment }}" />
+        <input type="hidden" name="name" value="显式输入" />
+        <label class="block text-sm">已获授权的 IP 或主机名
+          <input name="address" class="mt-1 block w-full border border-slate-300 px-3 py-2" required />
+        </label>
+        <button class="rounded-lg border border-slate-300 px-4 py-2 text-sm" type="submit">预览地址</button>
+      </form>
+    </div>
+    <div class="mt-5 border-t border-slate-200 pt-4">
+      {% if neighbors_supported %}
+        <form action="/network/sources/previews" method="post" hx-boost="false" class="space-y-3">
+          <input type="hidden" name="kind" value="neighbors" />
+          <input type="hidden" name="name" value="Linux IPv4 邻居" />
+          <input type="hidden" name="environment" value="{{ catalog.environment }}" />
+          <label class="block text-sm">邻居表读取位置
+            <input name="location" class="mt-1 block w-full border border-slate-300 px-3 py-2" value="本地" maxlength="120" required />
+          </label>
+          <button class="rounded-lg border border-slate-300 px-4 py-2 text-sm" type="submit">预览 Linux IPv4 邻居</button>
+        </form>
+      {% else %}
+        <p class="text-sm">此实例可从资产方 CSV 或显式地址添加候选。本机邻居读取支持 Linux IPv4。</p>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

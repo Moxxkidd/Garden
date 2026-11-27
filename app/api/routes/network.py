@@ -1,31 +1,48 @@
-"""Web and HTTP entry points for a single-endpoint network observation."""
+"""Web and HTTP adapters for network sources, previews and single observations."""
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from app.api.routes.identities import check_origin
-from app.core.errors import ResourceNotFoundError, TargetPolicyError
+from app.core.errors import GardenError, InputValidationError, ResourceNotFoundError
 from app.schemas.network import (
     LOCAL_NAME,
+    Label,
+    NetworkHostQuery,
+    NetworkHostsView,
     NetworkPreviewRequest,
     NetworkPreviewView,
     NetworkRunView,
+    NetworkScopeRequest,
+    NetworkSourceInput,
+    NetworkSourceView,
     NetworkStartRequest,
     NetworkStartView,
+    PreviewID,
 )
+from app.services.network_sources import neighbors_supported
 
 router = APIRouter(tags=["network"])
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[2] / "templates"))
+source_input = TypeAdapter(NetworkSourceInput)
 
 
 @router.post("/api/network/previews", status_code=201)
-def preview_api(request: Request, payload: NetworkPreviewRequest) -> NetworkPreviewView:
+def preview_api(
+    request: Request, payload: NetworkPreviewRequest | NetworkScopeRequest
+) -> NetworkPreviewView:
     return request.app.state.network_scan.preview(payload)
+
+
+@router.get("/api/network/previews/{preview_id}")
+def show_preview_api(request: Request, preview_id: PreviewID) -> NetworkPreviewView:
+    return request.app.state.network_scan.show_preview(preview_id)
 
 
 @router.post("/api/network/runs", status_code=202)
@@ -43,14 +60,35 @@ def show_api(request: Request, run_id: int) -> NetworkRunView:
     return request.app.state.network_scan.show(run_id)
 
 
-def _render_page(request, *, preview=None, values=None, error=None, status_code=200):
+@router.post("/api/network/sources/previews", status_code=201)
+def source_preview_api(request: Request, payload: NetworkSourceInput) -> NetworkSourceView:
+    return request.app.state.network_scan.catalog.preview(payload)
+
+
+@router.post("/api/network/sources")
+def source_confirm_api(request: Request, payload: NetworkStartRequest) -> NetworkSourceView:
+    return request.app.state.network_scan.catalog.confirm(payload.preview_id)
+
+
+@router.get("/api/network/sources")
+def sources_api(
+    request: Request, environment: Annotated[Label, Query()] = LOCAL_NAME
+) -> list[NetworkSourceView]:
+    return request.app.state.network_scan.catalog.list_sources(environment)
+
+
+@router.get("/api/network/hosts")
+def hosts_api(request: Request, query: Annotated[NetworkHostQuery, Query()]) -> NetworkHostsView:
+    return request.app.state.network_scan.hosts(query)
+
+
+def _render_page(request, *, values=None, error=None, status_code=200):
     return templates.TemplateResponse(
         request=request,
         name="network.html",
         context={
             "page_title": "网络扫描",
             "runs": request.app.state.network_scan.runs(limit=20),
-            "preview": preview,
             "values": values or {"environment": LOCAL_NAME, "location": LOCAL_NAME},
             "error": error,
         },
@@ -63,7 +101,7 @@ def network_page(request: Request):
     return _render_page(request)
 
 
-@router.post("/network/previews", response_class=HTMLResponse, include_in_schema=False)
+@router.post("/network/previews", include_in_schema=False)
 def preview_page(
     request: Request,
     address: Annotated[str, Form()],
@@ -77,9 +115,25 @@ def preview_page(
         preview = request.app.state.network_scan.preview(NetworkPreviewRequest(**values))
     except ValidationError as error:
         return _render_page(request, values=values, error=error.errors()[0]["msg"], status_code=422)
-    except TargetPolicyError as error:
+    except GardenError as error:
         return _render_page(request, values=values, error=str(error), status_code=400)
-    return _render_page(request, preview=preview, values=values)
+    return RedirectResponse(f"/network/previews/{preview.id}", status_code=303)
+
+
+@router.get("/network/previews/{preview_id}", response_class=HTMLResponse, include_in_schema=False)
+def show_preview_page(request: Request, preview_id: PreviewID):
+    service = request.app.state.network_scan
+    preview = service.show_preview(preview_id)
+    sources = (
+        service.catalog.list_sources(preview.environment, preview.scope.source_ids)
+        if preview.scope and preview.scope.source_ids
+        else []
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="network_plan.html",
+        context={"page_title": "确认网络范围", "preview": preview, "sources": sources},
+    )
 
 
 @router.post("/network/runs", include_in_schema=False)
@@ -103,3 +157,105 @@ def show_page(request: Request, run_id: int):
         name="network_run.html",
         context={"page_title": f"网络运行 #{run.id}", "run": run},
     )
+
+
+def _render_hosts(request, query, *, source_preview=None, error=None, status_code=200):
+    catalog = request.app.state.network_scan.hosts(query)
+    return templates.TemplateResponse(
+        request=request,
+        name="network_hosts.html",
+        context={
+            "page_title": "主机清单",
+            "catalog": catalog,
+            "source_names": {source.id: source.name for source in catalog.sources},
+            "source_ids": query.source_ids,
+            "source_preview": source_preview,
+            "neighbors_supported": neighbors_supported(),
+            "error": error,
+        },
+        status_code=status_code,
+    )
+
+
+@router.get("/network/hosts", response_class=HTMLResponse, include_in_schema=False)
+def hosts_page(request: Request, query: Annotated[NetworkHostQuery, Query()]):
+    return _render_hosts(request, query)
+
+
+@router.post("/network/sources/previews", response_class=HTMLResponse, include_in_schema=False)
+def source_preview_page(
+    request: Request,
+    kind: Annotated[Literal["csv", "explicit", "neighbors"], Form()],
+    environment: Annotated[Label, Form()],
+    name: Annotated[str, Form()],
+    location: Annotated[str, Form()] = LOCAL_NAME,
+    address: Annotated[str | None, Form()] = None,
+    csv_file: Annotated[UploadFile | None, File()] = None,
+):
+    check_origin(request)
+    query = NetworkHostQuery(environment=environment)
+    values = dict(kind=kind, environment=environment, location=location, name=name)
+    try:
+        if kind == "csv":
+            if csv_file is None:
+                raise InputValidationError("请选择 UTF-8 CSV 文件。")
+            csv_data = csv_file.file.read(1024 * 1024 + 1)
+            if len(csv_data) > 1024 * 1024:
+                raise InputValidationError("CSV 文件须小于或等于 1 MiB。")
+            try:
+                values["csv"] = csv_data.decode("utf-8")
+            except UnicodeDecodeError as error:
+                raise InputValidationError("CSV 文件须使用 UTF-8 编码。") from error
+        elif kind == "explicit":
+            values["address"] = address
+        payload = source_input.validate_python(values)
+        preview = request.app.state.network_scan.catalog.preview(payload)
+    except ValidationError as error:
+        return _render_hosts(request, query, error=error.errors()[0]["msg"], status_code=422)
+    except GardenError as error:
+        return _render_hosts(request, query, error=str(error), status_code=400)
+    return _render_hosts(request, query, source_preview=preview)
+
+
+@router.post("/network/sources", include_in_schema=False)
+def source_confirm_page(request: Request, preview_id: Annotated[PreviewID, Form()]):
+    check_origin(request)
+    source = request.app.state.network_scan.catalog.confirm(preview_id)
+    query = urlencode({"environment": source.environment})
+    return RedirectResponse(f"/network/hosts?{query}", status_code=303)
+
+
+@router.post("/network/scope-preview", include_in_schema=False)
+def scope_preview_page(
+    request: Request,
+    environment: Annotated[Label, Form()],
+    location: Annotated[str, Form()],
+    ports: Annotated[str, Form()],
+    addresses: Annotated[list[str] | None, Form()] = None,
+    cidr: Annotated[str | None, Form()] = None,
+    source_ids: Annotated[list[str] | None, Form()] = None,
+):
+    check_origin(request)
+    query = NetworkHostQuery(environment=environment)
+    try:
+        port_numbers = [int(port) for port in ports.split(",")]
+    except ValueError:
+        return _render_hosts(request, query, error="请填写逗号分隔的 TCP 端口。", status_code=422)
+    try:
+        payload = NetworkScopeRequest(
+            environment=environment,
+            cidr=cidr,
+            source_ids=source_ids or [],
+            location=location,
+            endpoints=[
+                {"address": address, "port": port}
+                for address in (addresses or [])
+                for port in port_numbers
+            ],
+        )
+        preview = request.app.state.network_scan.preview(payload)
+    except ValidationError as error:
+        return _render_hosts(request, query, error=error.errors()[0]["msg"], status_code=422)
+    except GardenError as error:
+        return _render_hosts(request, query, error=str(error), status_code=400)
+    return RedirectResponse(f"/network/previews/{preview.id}", status_code=303)

@@ -16,8 +16,8 @@ Garden 支持从一个 HTTP(S) URL 开始，也支持为项目绑定多个入口
 
 | 项目 | 已核实状态 |
 | --- | --- |
-| 源码版本 | **2.2.0**，新增[独立网络扫描](docs/versions/v3.0/v2.2.0.md) |
-| 数据结构 | SQLite，迁移 head **0017**，包含独立网络运行和端点观察 |
+| 源码版本 | **2.3.0**，新增[主机清单与范围预览](docs/versions/v3.0/v2.3.0.md) |
+| 数据结构 | SQLite，迁移 head **0018**，保存来源快照与冻结范围 |
 | 核心运行环境 | Python **≥3.10**；最终 CI 验证 Linux Python 3.10 / 3.12 |
 | 11 月 14 日候选 | `8146a43`；两版各 **993 passed**，CLI smoke / Docker build 通过 |
 | 11 月 19 日排查 | 数据目录、安装备份、恢复、清理及部署复测见[实施记录](docs/versions/v2.0.0.md#2026-11-19-发布候选排查) |
@@ -77,9 +77,11 @@ garden scan http://127.0.0.1:8080/ --detach  # 仅提交，立即返回
 
 首次扫描会启动或复用本机 Web 服务，并输出本次详情地址；`garden ui` 打开界面，`garden stop` 中断活动采集并停止本机服务。可通过 `GARDEN_HOME` 选择隔离数据目录；安装、CLI 与服务须使用同一目录。
 
-### 观察一个 TCP 端点
+### 查看主机清单与预览 TCP 范围
 
-从主导航进入「网络扫描」，填写一个已获授权的 IPv4 或 IPv6 字面地址和 TCP 端口，预览后确认。运行详情显示观察位置、时间和连接证据。一次观察使用两秒连接超时，连接成功为 `open`，明确拒绝为 `refused`，超时为 `unknown`。可以独立于 Web 项目、URL 和 Nmap 使用。
+从主导航进入「网络扫描」。输入已获授权的 IPv4、IPv6 或主机名与 TCP 端口，预览会冻结实际地址。在「主机清单与范围预览」也可确认一个资产方 CSV 或 Linux IPv4 邻居快照，从已确认来源按环境和 CIDR 筛选，再勾选候选地址和端口。CSV 使用 UTF-8，包含 `address`，可选 `hostname` 和带时区的 `observed_at`。
+
+预览显示完整端点、去重工作量和跳过原因，最多 32 个地址与 128 个 TCP 端点。单端点可确认运行，使用两秒连接超时。运行详情区分连接成功 `open`、明确拒绝 `refused` 和超时 `unknown`。可从详情打开主机清单查看本轮响应。来源记录保留时间和位置，候选的默认响应为未知。
 
 也可以在同一数据目录用 CLI 操作。首次使用新目录先运行 `garden db upgrade`。将示例端口替换为你管理的监听端口，随后使用命令返回的 ID。
 
@@ -90,7 +92,17 @@ garden network runs
 garden network show RUN_ID
 ```
 
-CLI 复用受管 Garden 实例。API 使用 `POST /api/network/previews`（`address`、`port`、可选 `environment` 与 `location`）、`POST /api/network/runs`（`preview_id`）以及 `GET /api/network/runs` 和 `GET /api/network/runs/{id}`。同一预览再次确认会返回已有运行 ID。
+使用 CLI 管理已确认来源和冻结范围。将示例中的 ID 替换为上一步的返回值。
+
+```bash
+garden network csv-preview assets.csv 资产方 --environment 测试
+garden network source-confirm SOURCE_ID
+garden network hosts --environment 测试 --cidr 127.0.0.0/8
+garden network scope-preview --environment 测试 --source-id SOURCE_ID --endpoint 127.0.0.1=8080
+garden network show-preview PREVIEW_ID
+```
+
+CLI 复用受管 Garden 实例。Web、CLI 与 API 共用来源、范围和运行结果。接口字段及本版验收见[版本说明](docs/versions/v3.0/v2.3.0.md)。
 
 ### 源码开发与 Docker
 

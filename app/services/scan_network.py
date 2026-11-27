@@ -112,13 +112,16 @@ class TargetNetworkPolicy:
         if not host:
             raise TargetPolicyError("Destination does not include a hostname.")
         addresses = self._resolve(host, parsed.port or (443 if parsed.scheme == "https" else 80))
-        denied = [address for address in addresses if not self._address_allowed(address)]
+        self.ensure_addresses_allowed(addresses)
+        return addresses
+
+    def ensure_addresses_allowed(self, addresses: list[IPv4Address | IPv6Address]) -> None:
+        denied = [address for address in addresses if not self.address_allowed(address)]
         if denied:
             rendered = ", ".join(str(address) for address in denied)
             raise TargetPolicyError(
                 f"Destination resolves to addresses blocked by {self.policy_name}: {rendered}."
             )
-        return addresses
 
     @property
     def policy_name(self) -> str:
@@ -135,25 +138,25 @@ class TargetNetworkPolicy:
 
     def _resolve(self, host: str, port: int) -> list[IPv4Address | IPv6Address]:
         try:
-            direct = ip_address(host)
+            return [ip_address(host)]
         except ValueError:
-            try:
-                records = self.resolver(host, port, type=socket.SOCK_STREAM)
-            except OSError as error:
-                raise TargetPolicyError(f"DNS preflight failed for '{host}': {error}.") from error
-            values = {record[4][0] for record in records if record[4]}
-            if not values:
-                raise TargetPolicyError(
-                    f"DNS preflight returned no addresses for '{host}'."
-                ) from None
-            return sorted((ip_address(value) for value in values), key=str)
-        return [direct]
+            return self.resolve_hostname(host, port)
+
+    def resolve_hostname(self, host: str, port: int) -> list[IPv4Address | IPv6Address]:
+        try:
+            records = self.resolver(host, port, type=socket.SOCK_STREAM)
+        except OSError as error:
+            raise TargetPolicyError(f"DNS preflight failed for '{host}': {error}.") from error
+        values = {record[4][0] for record in records if record[4]}
+        if not values:
+            raise TargetPolicyError(f"DNS preflight returned no addresses for '{host}'.")
+        return sorted({ip_address(value) for value in values}, key=str)
 
     def ensure_address_allowed(self, address: IPv4Address | IPv6Address) -> None:
-        if not self._address_allowed(address):
+        if not self.address_allowed(address):
             raise TargetPolicyError(f"Destination is blocked by {self.policy_name}: {address}.")
 
-    def _address_allowed(self, address: IPv4Address | IPv6Address) -> bool:
+    def address_allowed(self, address: IPv4Address | IPv6Address) -> bool:
         if isinstance(address, IPv6Address) and address.ipv4_mapped is not None:
             address = address.ipv4_mapped
         if address.is_unspecified or address.is_multicast or address.is_link_local:

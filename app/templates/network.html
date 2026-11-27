@@ -1,17 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1 class="mb-6 text-2xl font-semibold">网络扫描</h1>
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-semibold">网络扫描</h1>
+    <a class="text-sm font-medium underline" href="/network/hosts">主机清单与范围预览</a>
+  </div>
   <div class="grid gap-6 lg:grid-cols-2">
     <section class="rounded-xl border border-black/10 bg-white p-6">
       <h2 class="text-lg font-semibold">预览 TCP 端点</h2>
-      <p class="mt-2 text-sm text-slate-600">填写你有权观察的一个 IP 和端口。确认后进行一次 TCP 连接。</p>
+      <p class="mt-2 text-sm text-slate-600">填写已获授权的 IP 或主机名和 TCP 端口。预览会列出实际地址。</p>
       {% if error %}
         <p class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error }}</p>
       {% endif %}
       <form action="/network/previews" method="post" hx-boost="false" class="mt-4 space-y-4">
         <label class="block text-sm font-medium">
-          IP 地址
-          <input name="address" type="text" required placeholder="127.0.0.1 或 ::1"
+          IP 或主机名
+          <input name="address" type="text" required placeholder="127.0.0.1、::1 或主机名"
                  value="{{ values.address | default('') }}"
                  class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
         </label>
@@ -35,21 +38,6 @@
         </div>
         <button class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50" type="submit">预览</button>
       </form>
-      {% if preview %}
-        <section aria-labelledby="network-plan" class="mt-6 border-t border-slate-200 pt-4">
-          <h2 id="network-plan" class="text-lg font-semibold">确认计划</h2>
-          <dl class="mt-3 space-y-2 text-sm">
-            <div><dt class="inline font-medium">端点</dt> <dd class="inline break-all font-mono">{{ preview.address }} · TCP {{ preview.port }} · IPv{{ preview.address_family }}</dd></div>
-            <div><dt class="inline font-medium">环境</dt> <dd class="inline break-words">{{ preview.environment }}</dd></div>
-            <div><dt class="inline font-medium">观察位置</dt> <dd class="inline break-words">{{ preview.location }}</dd></div>
-            <div><dt class="inline font-medium">工作量</dt> <dd class="inline">{{ preview.work_items }} 次连接，超时 {{ preview.timeout_seconds }} 秒</dd></div>
-          </dl>
-          <form action="/network/runs" method="post" hx-boost="false" class="mt-4">
-            <input type="hidden" name="preview_id" value="{{ preview.id }}" />
-            <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white" type="submit">确认并开始</button>
-          </form>
-        </section>
-      {% endif %}
     </section>
     <section class="rounded-xl border border-black/10 bg-white p-6">
       <h2 class="text-lg font-semibold">最近运行</h2>
