@@ -9,6 +9,7 @@ _GROUPS = {
     "queue": "queue",
     "storage": "storage",
     "projects": "projects",
+    "network": "network",
     "identities": "identities",
     "assets": "assets",
     "target": "targets",

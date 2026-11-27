@@ -16,8 +16,8 @@ Garden 支持从一个 HTTP(S) URL 开始，也支持为项目绑定多个入口
 
 | 项目 | 已核实状态 |
 | --- | --- |
-| 源码版本 | **2.1.0**；新增 [Windows x64 安装包](desktop/README.md#windows-x64-安装包) |
-| 数据结构 | SQLite，迁移 head **0016**；历史观察与 delivery-v1 保留 |
+| 源码版本 | **2.2.0**，新增[独立网络扫描](docs/versions/v3.0/v2.2.0.md) |
+| 数据结构 | SQLite，迁移 head **0017**，包含独立网络运行和端点观察 |
 | 核心运行环境 | Python **≥3.10**；最终 CI 验证 Linux Python 3.10 / 3.12 |
 | 11 月 14 日候选 | `8146a43`；两版各 **993 passed**，CLI smoke / Docker build 通过 |
 | 11 月 19 日排查 | 数据目录、安装备份、恢复、清理及部署复测见[实施记录](docs/versions/v2.0.0.md#2026-11-19-发布候选排查) |
@@ -76,6 +76,21 @@ garden scan http://127.0.0.1:8080/ --detach  # 仅提交，立即返回
 ```
 
 首次扫描会启动或复用本机 Web 服务，并输出本次详情地址；`garden ui` 打开界面，`garden stop` 中断活动采集并停止本机服务。可通过 `GARDEN_HOME` 选择隔离数据目录；安装、CLI 与服务须使用同一目录。
+
+### 观察一个 TCP 端点
+
+从主导航进入「网络扫描」，填写一个已获授权的 IPv4 或 IPv6 字面地址和 TCP 端口，预览后确认。运行详情显示观察位置、时间和连接证据。一次观察使用两秒连接超时，连接成功为 `open`，明确拒绝为 `refused`，超时为 `unknown`。可以独立于 Web 项目、URL 和 Nmap 使用。
+
+也可以在同一数据目录用 CLI 操作。首次使用新目录先运行 `garden db upgrade`。将示例端口替换为你管理的监听端口，随后使用命令返回的 ID。
+
+```bash
+garden network preview 127.0.0.1 8080 --environment 测试 --location 本机
+garden network start PREVIEW_ID
+garden network runs
+garden network show RUN_ID
+```
+
+CLI 复用受管 Garden 实例。API 使用 `POST /api/network/previews`（`address`、`port`、可选 `environment` 与 `location`）、`POST /api/network/runs`（`preview_id`）以及 `GET /api/network/runs` 和 `GET /api/network/runs/{id}`。同一预览再次确认会返回已有运行 ID。
 
 ### 源码开发与 Docker
 

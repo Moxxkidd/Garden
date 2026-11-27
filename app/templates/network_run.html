@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+  <a class="text-sm underline" href="/network">返回网络扫描</a>
+  <h1 class="mb-6 mt-3 text-2xl font-semibold">网络运行 #{{ run.id }}</h1>
+  <section class="rounded-xl border border-black/10 bg-white p-6">
+    <dl class="grid gap-4 text-sm sm:grid-cols-2">
+      <div><dt class="font-medium">端点</dt><dd class="break-all font-mono">{{ run.preview.address }} · TCP {{ run.preview.port }} · IPv{{ run.preview.address_family }}</dd></div>
+      <div><dt class="font-medium">状态</dt><dd>{{ run.status }}</dd></div>
+      <div><dt class="font-medium">环境</dt><dd class="break-words">{{ run.preview.environment }}</dd></div>
+      <div><dt class="font-medium">观察位置</dt><dd class="break-words">{{ run.preview.location }}</dd></div>
+      <div><dt class="font-medium">提交时间</dt><dd><time datetime="{{ run.created_at.isoformat() }}">{{ run.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></dd></div>
+      {% if run.started_at %}
+        <div><dt class="font-medium">开始时间</dt><dd><time datetime="{{ run.started_at.isoformat() }}">{{ run.started_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></dd></div>
+      {% endif %}
+      {% if run.finished_at %}
+        <div><dt class="font-medium">结束时间</dt><dd><time datetime="{{ run.finished_at.isoformat() }}">{{ run.finished_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></dd></div>
+      {% endif %}
+    </dl>
+  </section>
+  <section class="mt-6 rounded-xl border border-black/10 bg-white p-6">
+    <h2 class="text-lg font-semibold">端点观察</h2>
+    {% if run.observation %}
+      {% set observation = run.observation %}
+      {% set reasons = {'connected': '系统连接成功', 'connection_refused': '系统明确拒绝连接', 'timeout': '连接超时，端点状态未知'} %}
+      <dl class="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+        <div><dt class="font-medium">结果</dt><dd>{{ observation.state }} · {{ reasons[observation.reason] }}</dd></div>
+        <div><dt class="font-medium">证据</dt><dd>TCP 连接 · {{ observation.attempts }} 次尝试</dd></div>
+        <div><dt class="font-medium">观测时间</dt><dd><time datetime="{{ observation.observed_at.isoformat() }}">{{ observation.observed_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></dd></div>
+      </dl>
+    {% elif run.status in ['queued', 'running'] %}
+      <p class="mt-3 text-sm text-slate-600">正在等待本次观察结果。</p>
+      <a class="mt-3 inline-block text-sm underline" href="/network/runs/{{ run.id }}" hx-boost="false">刷新状态</a>
+    {% else %}
+      {% set reasons = {'instance_interrupted': '上次实例停止，未保存端点观察。', 'runtime_stopped': '实例停机，排队中的观察已取消。', 'target_policy_blocked': '当前地址策略拒绝该端点。', 'dispatch_failed': '任务未能派发。', 'runner_failed': 'TCP 观察器执行失败。'} %}
+      <p class="mt-3 text-sm text-slate-600">{{ reasons[run.reason] }}</p>
+    {% endif %}
+  </section>
+{% endblock %}

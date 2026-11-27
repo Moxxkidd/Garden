@@ -44,6 +44,7 @@ def quiesce(app, cancel):
             app.state.project_schedules.stop.set()
             return dict(idle=True)
         app.state.project_schedules.stop.set()
+        network_cancelled = app.state.network_scan.cancel_queued()
         with session_scope() as session:
             ids = list(
                 session.scalars(
@@ -78,7 +79,7 @@ def quiesce(app, cancel):
     app.state.scan_service.shutdown()
     app.state.export_jobs.shutdown()
     app.state.manual_login.shutdown()
-    return dict(idle=True, cancelled=len(ids))
+    return dict(idle=True, cancelled=len(ids) + network_cancelled)
 
 
 @router.post("/quiesce")

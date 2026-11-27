@@ -24,7 +24,7 @@
 <main id="home">
   <section class="hero wrap" aria-labelledby="hero-title">
     <div class="hero-copy">
-      <a class="source-status" href="#docs/release-status"><span>v2.1.0</span> 本地资产工作台</a>
+      <a class="source-status" href="#docs/release-status"><span>v2.2.0</span> 本地资产工作台</a>
       <h1 id="hero-title"><i lang="en">Garden</i><span>从观察，到交付。</span></h1>
       <p>把页面、接口和请求的来源收进一份资产清单。沿着每一条记录，回看它来自哪个入口、哪次身份观察。</p>
       <div class="actions">
@@ -86,7 +86,7 @@ garden --version
 garden doctor
 garden ui</pre></div>
   </div></section>
-  <footer class="wrap footer"><div><a class="brand" href="#home"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span>Garden</a><p>v2.1.0 增加 Windows x64 安装包支持，正式发行待完成。<br>当前未声明开源许可证。</p></div><div class="foot-links"><a href="#docs/release-status">版本验收与包校验</a><a href="https://github.com/Moxxkidd/Garden/blob/main/docs/versions/README.md">版本索引</a><a href="https://github.com/Moxxkidd/Garden/blob/main/docs/history.md">历史沿革</a><a href="https://github.com/Moxxkidd/Garden">GitHub 仓库</a></div></footer>
+  <footer class="wrap footer"><div><a class="brand" href="#home"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span>Garden</a><p>v2.2.0 增加独立 TCP 端点观察，正式发行待完成。<br>当前未声明开源许可证。</p></div><div class="foot-links"><a href="#docs/release-status">版本验收与包校验</a><a href="https://github.com/Moxxkidd/Garden/blob/main/docs/versions/README.md">版本索引</a><a href="https://github.com/Moxxkidd/Garden/blob/main/docs/history.md">历史沿革</a><a href="https://github.com/Moxxkidd/Garden">GitHub 仓库</a></div></footer>
 </main>
 <main id="docs" hidden>
   <div class="reader-tools wrap">
@@ -199,7 +199,7 @@ garden projects schedules 1
 garden projects --help</pre><p>项目 ID 使用实际返回值。完整导出不受屏幕页码限制；PDF / ZIP 必须指定输出路径，OpenAPI 为推断草稿。</p>
 `},
 'release-status':{b:'快速开始 > 版本状态与验收',h:`
-<h1>v2.0.0 版本状态与验收</h1><p>当前源码版本 2.1.0、数据库 head 0016。Windows 构建安装记录见 <a href="https://github.com/Moxxkidd/Garden/blob/main/docs/versions/v2.1.0.md">v2.1.0</a>。下表记录 11 月 14 日的运行与构建候选 <code>8146a43</code>。11 月 19 日的安装、恢复、清理和部署修复见<a href="https://github.com/Moxxkidd/Garden/blob/main/docs/versions/v2.0.0.md#2026-11-19-发布候选排查">发布候选排查记录</a>。</p>
+<h1>v2.0.0 版本状态与验收</h1><p>当前源码版本 2.2.0、数据库 head 0017。独立 TCP 端点观察见 <a href="https://github.com/Moxxkidd/Garden/blob/main/docs/versions/v3.0/v2.2.0.md">v2.2.0</a>。Windows 构建安装记录见 <a href="https://github.com/Moxxkidd/Garden/blob/main/docs/versions/v2.1.0.md">v2.1.0</a>。下表记录 11 月 14 日的运行与构建候选 <code>8146a43</code>。11 月 19 日的安装、恢复、清理和部署修复见<a href="https://github.com/Moxxkidd/Garden/blob/main/docs/versions/v2.0.0.md#2026-11-19-发布候选排查">发布候选排查记录</a>。</p>
 <table><tr><th>验证项</th><th>实际结果</th></tr><tr><td>Linux CI</td><td>Python 3.10.22 / 3.12.16 各 993 passed；Ruff、format、CLI smoke、Docker build 全绿。</td></tr><tr><td>真实旧结构升级</td><td>实际 v1.0 0011 合成库→0016，40 张旧表原列和值、报告、标签、备注与私有引用保留；不伪造未知字段。</td></tr><tr><td>综合旅程</td><td>匿名、两入口两身份→复核→离线交付→周期复查→空目录恢复；5 主体、6 观察、3 会话，恢复后计划暂停。</td></tr><tr><td>候选包</td><td>wheel / sdist / DMG 已构建审计与安装；App 原生保存后核对落盘，源码和日用数据隔离。</td></tr></table>
 <h2>正式发行仍待完成</h2><p>未打 tag、创建 Release 或上传软件包；没有公开发行包下载入口。macOS 只有 Apple Silicon / 26.0+ 本地 Beta 证据，正式签名、公证、更新渠道、独立许可证与再分发条件、外部干净机器待核实。Intel 与更早 macOS 仍待验证。</p>
 <p>固定合成语料发现 3/3、候选确认 3/3、误合并 0/20，不代表实际站点发现率或独立安全审计。前版性能实验保持其原有环境与版本归属。</p>
@@ -254,7 +254,7 @@ intro:{b:'快速开始 > 简介与当前能力',h:`
 <p>从已授权 HTTP(S) 入口发现页面、接口与资源，保留匿名、登录身份及不同时间的观察，整理成可追溯清单。WebUI、CLI、API 与 macOS App 共用 Python 引擎和项目数据。</p>
 <h2>按任务选择入口</h2>
 <ul class="check-list"><li><strong>快速扫描</strong>：独立提交 URL，预览预设、同源边界和预算；不需要先配置登录。</li><li><strong>登录与多入口</strong>：人工完成验证码后恢复验证；每个入口单独绑定身份和配额，再确认计划。</li><li><strong>整理与交付</strong>：筛选项目清单、批量人工复核，生成完整报告与离线文件，必要时显式开启后续复查。</li></ul>
-<h2>当前交付状态</h2><p>源码 2.1.0、迁移 head 0016、核心 Python ≥3.10。11 月 14 日候选两版 Python 各 993 passed。macOS 为 Apple Silicon / 26.0+ 本地 Beta；没有正式发行包。</p>
+<h2>当前交付状态</h2><p>源码 2.2.0、迁移 head 0017、核心 Python ≥3.10。11 月 14 日候选两版 Python 各 993 passed。macOS 为 Apple Silicon / 26.0+ 本地 Beta；没有正式发行包。</p>
 <div class="tip">执行结束不等于覆盖完整；人工保留不证明业务有效。已观察、候选、未知、范围和身份限制分别保留。文件已生成与用户保存也分别说明。</div>
 <p><a href="#docs/quickstart">从本机试跑开始</a> · <a href="#docs/release-status">核对验收和发行状态</a></p>
 `},
@@ -304,7 +304,7 @@ structure:{b:'进阶 > 项目结构',h:`
   app/schemas/       输入与结果契约
   app/templates/     Jinja / HTMX WebUI
   app/static/        包内离线资源
-  migrations/        SQLite 历史结构升级，当前 head 0016
+  migrations/        SQLite 历史结构升级，当前 head 0017
   desktop/           Tauri 外壳、Python sidecar 与构建清单
   tests/             合成语料、公开行为与真实浏览器验证
   docs/              使用步骤、版本记录与验收证据

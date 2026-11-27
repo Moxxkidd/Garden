@@ -85,12 +85,18 @@ def executor_operation(database_url):
             owner.close()
 
 
+@contextmanager
+def submission_operation(database_url):
+    with executor_operation(database_url):
+        if database_url in _quiescing:
+            raise ConflictError("local_runtime_stopping")
+        yield
+
+
 def guarded_submission(function):
     @wraps(function)
     def invoke(self, *args, **kwargs):
-        with executor_operation(self.settings.database_url):
-            if self.settings.database_url in _quiescing:
-                raise ConflictError("local_runtime_stopping")
+        with submission_operation(self.settings.database_url):
             self.ensure_collection_executor()
             return function(self, *args, **kwargs)
 

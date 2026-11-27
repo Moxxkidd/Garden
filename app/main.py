@@ -11,6 +11,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.settings import get_settings
 from app.db.bootstrap import ensure_database_at_head, init_database
+from app.services.network_scan import NetworkScanService
 from app.services.scan_application import ScanApplicationService
 
 
@@ -43,6 +44,8 @@ async def lifespan(app: FastAPI):
     interrupted = app.state.scan_service.interrupt_active_scans()
     if interrupted:
         logger.warning("Interrupted stale active scans", extra={"count": interrupted})
+    app.state.network_scan = NetworkScanService(settings, app.state.scan_service.dispatcher)
+    app.state.network_scan.interrupt_active()
     from app.services.delivery_jobs import ExportJobService
 
     app.state.export_jobs = ExportJobService()

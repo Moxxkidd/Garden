@@ -64,6 +64,7 @@ from app.models.collection_queue import (  # noqa: F401  # noqa: F401
 )
 from app.models.delivery_export import DeliveryExport as DeliveryExport
 from app.models.identity_plan import IdentityPlan  # noqa: F401
+from app.models.network import NetworkObservation, NetworkPreview, NetworkRun  # noqa: F401
 from app.models.project import Project, ProjectEntry, ProjectRun  # noqa: F401
 from app.models.project_asset import (  # noqa: F401
     ProjectAsset,

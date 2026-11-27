@@ -16,6 +16,7 @@ from app.api.routes.identities import router as identities_router
 from app.api.routes.inventory import router as inventory_router
 from app.api.routes.jobs import router as jobs_router
 from app.api.routes.maintenance import router as maintenance_router
+from app.api.routes.network import router as network_router
 from app.api.routes.pages import router as pages_router
 from app.api.routes.project_pages import router as project_pages_router
 from app.api.routes.projects import router as projects_router
@@ -34,6 +35,7 @@ api_router.include_router(project_pages_router)
 api_router.include_router(identities_router)
 api_router.include_router(assets_router)
 api_router.include_router(pages_router)
+api_router.include_router(network_router)
 api_router.include_router(scan_preview_router)
 api_router.include_router(scans_router)
 api_router.include_router(assessments_router)

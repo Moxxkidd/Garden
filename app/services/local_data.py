@@ -114,6 +114,13 @@ class LocalDataService:
             f"select count(*) from scan_runs where status not in ({marks})",
             tuple(TERMINAL_SCAN_RUN_STATUSES),
         ).fetchone()[0]
+        # A v2.1 database can still be backed up before the network migration.
+        if db.execute(
+            "select 1 from sqlite_master where type='table' and name='network_runs'"
+        ).fetchone():
+            active += db.execute(
+                "select count(*) from network_runs where status in ('queued','running')"
+            ).fetchone()[0]
         active += db.execute(
             "select count(*) from delivery_exports where status='generating'"
         ).fetchone()[0]

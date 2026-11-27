@@ -149,7 +149,13 @@ class TargetNetworkPolicy:
             return sorted((ip_address(value) for value in values), key=str)
         return [direct]
 
+    def ensure_address_allowed(self, address: IPv4Address | IPv6Address) -> None:
+        if not self._address_allowed(address):
+            raise TargetPolicyError(f"Destination is blocked by {self.policy_name}: {address}.")
+
     def _address_allowed(self, address: IPv4Address | IPv6Address) -> bool:
+        if isinstance(address, IPv6Address) and address.ipv4_mapped is not None:
+            address = address.ipv4_mapped
         if address.is_unspecified or address.is_multicast or address.is_link_local:
             return False
         if address.is_loopback:
