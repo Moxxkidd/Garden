@@ -89,7 +89,14 @@
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block text-sm">勾选地址的 TCP 端口（逗号分隔）
-            <input name="ports" class="mt-1 block w-full border border-slate-300 px-3 py-2" placeholder="22,443" required />
+            <input name="ports" class="mt-1 block w-full border border-slate-300 px-3 py-2" placeholder="22,443" />
+          </label>
+          <label class="block text-sm">勾选地址的 UDP 端口（逗号分隔）
+            <input name="udp_ports" class="mt-1 block w-full border border-slate-300 px-3 py-2" placeholder="53" />
+          </label>
+          <label class="block text-sm">自有 DNS 健康记录
+            <input name="dns_name" class="mt-1 block w-full border border-slate-300 px-3 py-2" placeholder="health.example.test" />
+            <span class="text-slate-600">用于所选 UDP 端点的 A 查询。留空时该端点记为未执行。</span>
           </label>
           <label class="block text-sm">观察位置
             <input name="location" class="mt-1 block w-full border border-slate-300 px-3 py-2" value="本地" maxlength="120" required />

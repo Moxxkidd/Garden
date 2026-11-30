@@ -1,4 +1,4 @@
-"""Web and HTTP adapters for network sources, previews and single observations."""
+"""Web and HTTP adapters for network sources, previews and endpoint observations."""
 
 from pathlib import Path
 from typing import Annotated, Literal
@@ -58,6 +58,15 @@ def runs_api(request: Request) -> list[NetworkRunView]:
 @router.get("/api/network/runs/{run_id}")
 def show_api(request: Request, run_id: int) -> NetworkRunView:
     return request.app.state.network_scan.show(run_id)
+
+
+@router.post("/api/network/runs/{run_id}/cancel", response_model=NetworkRunView)
+def cancel_api(request: Request, run_id: int):
+    check_origin(request)
+    run = request.app.state.network_scan.cancel(run_id)
+    if "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse(f"/network/runs/{run.id}", status_code=303)
+    return run
 
 
 @router.post("/api/network/sources/previews", status_code=201)
@@ -230,7 +239,9 @@ def scope_preview_page(
     request: Request,
     environment: Annotated[Label, Form()],
     location: Annotated[str, Form()],
-    ports: Annotated[str, Form()],
+    ports: Annotated[str, Form()] = "",
+    udp_ports: Annotated[str, Form()] = "",
+    dns_name: Annotated[str | None, Form()] = None,
     addresses: Annotated[list[str] | None, Form()] = None,
     cidr: Annotated[str | None, Form()] = None,
     source_ids: Annotated[list[str] | None, Form()] = None,
@@ -238,9 +249,14 @@ def scope_preview_page(
     check_origin(request)
     query = NetworkHostQuery(environment=environment)
     try:
-        port_numbers = [int(port) for port in ports.split(",")]
+        selection = [
+            {"port": int(port), "protocol": transport, "dns_name": name}
+            for transport, numbers, name in (("tcp", ports, None), ("udp", udp_ports, dns_name))
+            if numbers.strip()
+            for port in numbers.split(",")
+        ]
     except ValueError:
-        return _render_hosts(request, query, error="请填写逗号分隔的 TCP 端口。", status_code=422)
+        return _render_hosts(request, query, error="请填写逗号分隔的端口。", status_code=422)
     try:
         payload = NetworkScopeRequest(
             environment=environment,
@@ -248,9 +264,9 @@ def scope_preview_page(
             source_ids=source_ids or [],
             location=location,
             endpoints=[
-                {"address": address, "port": port}
+                {"address": address, **endpoint}
                 for address in (addresses or [])
-                for port in port_numbers
+                for endpoint in selection
             ],
         )
         preview = request.app.state.network_scan.preview(payload)

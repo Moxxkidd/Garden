@@ -45,7 +45,7 @@
         <ul class="mt-3 divide-y divide-slate-200">
           {% for run in runs %}
             <li class="py-3 text-sm">
-              <a class="break-all font-medium underline" href="/network/runs/{{ run.id }}">#{{ run.id }} · {{ run.preview.address }} · TCP {{ run.preview.port }}</a>
+              <a class="break-all font-medium underline" href="/network/runs/{{ run.id }}">#{{ run.id }} · {% if run.planned == 1 %}{{ run.preview.address }} · {{ run.preview.protocol | upper }} {{ run.preview.port }}{% else %}{{ run.planned }} 个端点{% endif %}</a>
               <p class="mt-1 break-words text-slate-600">{{ run.preview.location }} · {{ run.status }}{% if run.observation %} · {{ run.observation.state }}{% endif %}</p>
             </li>
           {% endfor %}

@@ -50,6 +50,8 @@ def main():
         "--collect-submodules",
         "uvicorn",
         "--collect-submodules",
+        "dns.rdtypes",
+        "--collect-submodules",
         "sqlalchemy.dialects.sqlite",
         "--copy-metadata",
         "garden",

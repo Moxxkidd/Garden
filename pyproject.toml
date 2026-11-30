@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "garden"
-version = "2.3.0"
+version = "2.4.0"
 description = "One-URL automated asset discovery, analysis, and evidence reporting service."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,6 +15,7 @@ authors = [
 dependencies = [
   "alembic>=1.14.0,<2.0.0",
   "click==8.3.1",
+  "dnspython>=2.8.0,<3.0.0",
   "fastapi>=0.116.0,<1.0.0",
   "httpx[socks]>=0.28.0,<1.0.0",
   "jinja2>=3.1.0,<4.0.0",

@@ -4,7 +4,6 @@ import csv
 import hashlib
 import io
 import json
-import re
 import sys
 from datetime import datetime
 from ipaddress import IPv4Address, ip_address
@@ -29,28 +28,13 @@ from app.schemas.network import (
     NetworkSourceInput,
     NetworkSourceSummary,
     NetworkSourceView,
+    hostname,
 )
 from app.services.project_transactions import atomic_import
 from app.services.scan_network import TargetNetworkPolicy
 
 ARP_TABLE = Path("/proc/net/arp")
 CSV_COLUMNS = {"address", "hostname", "observed_at"}
-DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
-
-
-def _hostname(value: str) -> str:
-    try:
-        name = value.encode("idna").decode("ascii").lower()
-    except UnicodeError as error:
-        raise ValueError("主机名无效") from error
-    labels = name.removesuffix(".").split(".")
-    if (
-        len(name.removesuffix(".")) > 253
-        or labels[-1].isdigit()
-        or any(DNS_LABEL.fullmatch(label) is None for label in labels)
-    ):
-        raise ValueError("主机名无效")
-    return name
 
 
 def parse_asset_csv(text: str) -> list[NetworkSourceEntry]:
@@ -85,7 +69,7 @@ def parse_asset_csv(text: str) -> list[NetworkSourceEntry]:
                 NetworkSourceEntry(
                     address=str(address),
                     address_family=address.version,
-                    hostname=_hostname(alias) if alias else None,
+                    hostname=hostname(alias) if alias else None,
                     observed_at=timestamp,
                 )
             )
@@ -133,7 +117,7 @@ class NetworkSources:
             addresses, alias, queries = [ip_address(target)], None, 0
         except ValueError:
             try:
-                alias = _hostname(target)
+                alias = hostname(target)
             except ValueError as error:
                 raise InputValidationError(str(error)) from error
             addresses, queries = self.policy.resolve_hostname(alias, port), 1
@@ -240,15 +224,18 @@ class NetworkSources:
                             interface=entry.interface,
                         )
                     )
+        evidence_by_ip = {}
+        if run and run.preview.environment == query.environment:
+            priority = {"open": 3, "refused": 2, "unknown": 1}
+            for item in run.endpoints:
+                if item.observed_at is None or item.state not in priority:
+                    continue
+                previous = evidence_by_ip.get(item.address)
+                if previous is None or priority[item.state] >= priority[previous.state]:
+                    evidence_by_ip[item.address] = item
         hosts = []
         for ip, records in sorted(provenance.items(), key=lambda item: (item[0].version, item[0])):
-            evidence = (
-                run.observation
-                if run
-                and run.preview.environment == query.environment
-                and run.preview.address == str(ip)
-                else None
-            )
+            evidence = evidence_by_ip.get(str(ip))
             hosts.append(
                 NetworkHostView(
                     address=str(ip),

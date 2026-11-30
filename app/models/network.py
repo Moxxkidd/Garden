@@ -1,4 +1,4 @@
-"""Independent records for a confirmed single-endpoint network observation."""
+"""Frozen network plans, runs and their ordered endpoint evidence."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ class NetworkPreview(Base):
     port: Mapped[int | None]
     scope: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     timeout_seconds: Mapped[int]
+    batch_timeout_seconds: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
@@ -31,6 +32,8 @@ class NetworkRun(Base):
     __tablename__ = "network_runs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    batch_timeout_seconds: Mapped[int | None]
+    remaining_seconds: Mapped[float | None]
     preview_id: Mapped[str] = mapped_column(ForeignKey("network_previews.id"), unique=True)
     status: Mapped[str] = mapped_column(String(16))
     reason: Mapped[str | None] = mapped_column(String(40))
@@ -39,17 +42,23 @@ class NetworkRun(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     preview: Mapped[NetworkPreview] = relationship(lazy="joined", innerjoin=True)
-    observation: Mapped[NetworkObservation | None] = relationship(lazy="joined")
+    observations: Mapped[list[NetworkObservation]] = relationship(lazy="raise")
 
 
 class NetworkObservation(Base):
     __tablename__ = "network_observations"
 
     run_id: Mapped[int] = mapped_column(ForeignKey("network_runs.id"), primary_key=True)
-    state: Mapped[str] = mapped_column(String(8))
-    evidence_type: Mapped[str] = mapped_column(String(16))
-    reason: Mapped[str] = mapped_column(String(40))
-    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    position: Mapped[int] = mapped_column(primary_key=True)
+    state: Mapped[str] = mapped_column(String(16))
+    evidence_type: Mapped[str | None] = mapped_column(String(16))
+    reason: Mapped[str | None] = mapped_column(String(40))
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    datagrams_sent: Mapped[int | None]
+    datagrams_received: Mapped[int | None]
+    dns_rcode: Mapped[str | None] = mapped_column(String(16))
+    os_errno: Mapped[int | None]
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class NetworkSource(Base):

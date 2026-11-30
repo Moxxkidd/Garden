@@ -86,7 +86,7 @@ def main():
                 chromium_path=pw.chromium.executable_path,
                 offline_download=True,
                 migration=(
-                    _migration_assets_root() / "migrations/versions/0018_network_sources.py"
+                    _migration_assets_root() / "migrations/versions/0019_network_batches.py"
                 ).is_file(),
                 python_path=sys.path,
             )

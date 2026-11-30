@@ -89,14 +89,17 @@ def test_single_endpoint_preview_confirmation_and_history(app, monkeypatch):
         listener.settimeout(1)
         connection, _ = listener.accept()
         connection.close()
-        assert calls == [("127.0.0.1", open_port, 2)]
+        assert [(a, p) for a, p, _ in calls] == [("127.0.0.1", open_port)]
 
         with pytest.raises(IntegrityError), session_scope() as session:
             session.add(NetworkRun(preview_id=plan["id"], status="queued"))
 
         refused = _preview(client, port=closed_port)
         refused_run = _wait_for_status(client, _confirm(client, refused), "completed")
-        assert calls == [("127.0.0.1", open_port, 2), ("127.0.0.1", closed_port, 2)]
+        assert [(a, p) for a, p, _ in calls] == [
+            ("127.0.0.1", open_port),
+            ("127.0.0.1", closed_port),
+        ]
 
         def timeout(address, port, seconds):
             calls.append((str(address), port, seconds))
@@ -106,7 +109,8 @@ def test_single_endpoint_preview_confirmation_and_history(app, monkeypatch):
         timed = _preview(client, address="0:0:0:0:0:0:0:1", port=open_port)
         assert (timed["address"], timed["address_family"]) == ("::1", 6)
         timed_run = _wait_for_status(client, _confirm(client, timed), "completed")
-        assert calls[2:] == [("::1", open_port, 2)]
+        assert [(a, p) for a, p, _ in calls[2:]] == [("::1", open_port)]
+        assert all(0 < timeout <= 2 for _, _, timeout in calls)
 
         for run, state, reason in [
             (open_run, "open", "connected"),
@@ -127,7 +131,7 @@ def test_single_endpoint_preview_confirmation_and_history(app, monkeypatch):
                 assert session.scalar(select(func.count()).select_from(model)) == 0
 
 
-def test_managed_shutdown_cancels_queued_observation(tmp_path, monkeypatch):
+def test_managed_shutdown_cancels_web_and_active_and_queued_network_runs(tmp_path, monkeypatch):
     monkeypatch.setenv("GARDEN_HOME", str(tmp_path))
     monkeypatch.setenv("GARDEN_RUNTIME_TOKEN", "test-token")
     monkeypatch.setenv("GARDEN_RUNTIME_INSTANCE", "test-instance")
@@ -136,13 +140,13 @@ def test_managed_shutdown_cancels_queued_observation(tmp_path, monkeypatch):
     started, release = Event(), Event()
     calls = []
 
-    def wait_then_fail(address, port, timeout):
+    def wait_then_timeout(address, port, timeout):
         calls.append(port)
         started.set()
         assert release.wait(10)
-        raise RuntimeError("synthetic runner failure")
+        raise TimeoutError
 
-    monkeypatch.setattr(network_scan, "_connect_tcp", wait_then_fail)
+    monkeypatch.setattr(network_scan, "_connect_tcp", wait_then_timeout)
     with TestClient(
         create_app(),
         base_url="http://127.0.0.1:8125",
@@ -152,6 +156,9 @@ def test_managed_shutdown_cancels_queued_observation(tmp_path, monkeypatch):
         assert started.wait(5)
         # This write can complete while the active observation waits outside a transaction.
         pending = _confirm(client, _preview(client, port=12346))
+        web = client.post("/api/scans", json={"url": "http://127.0.0.1:12347/"})
+        assert web.status_code == 202, web.text
+        assert web.json()["status"] == "queued"
         assert client.get("/_garden/activity").json() == {"idle": False, "stopping": False}
         with ThreadPoolExecutor(max_workers=1) as controls:
             stopped = controls.submit(client.post, "/_garden/quiesce", json={"cancel": True})
@@ -159,8 +166,11 @@ def test_managed_shutdown_cancels_queued_observation(tmp_path, monkeypatch):
                 cancelled = _wait_for_status(client, pending, "cancelled")
             finally:
                 release.set()
-            assert stopped.result(timeout=5).json() == {"idle": True, "cancelled": 1}
+            assert stopped.result(timeout=5).json() == {"idle": True, "cancelled": 3}
+        web_result = client.get(f"/api/scans/{web.json()['id']}").json()
+        assert (web_result["status"], web_result["error_code"]) == ("interrupted", "scan_cancelled")
         assert calls == [12345]
         assert cancelled["observation"] is None and cancelled["reason"] == "runtime_stopped"
-        failed = _wait_for_status(client, active, "failed")
-        assert failed["reason"] == "runner_failed" and failed["observation"] is None
+        active_run = _wait_for_status(client, active, "cancelled")
+        assert active_run["reason"] == active_run["observation"]["reason"] == "runtime_stopped"
+        assert active_run["attempted"] == active_run["unknown"] == 1

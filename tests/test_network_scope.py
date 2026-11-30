@@ -198,7 +198,8 @@ def test_dns_changes_keep_frozen_address_and_current_policy(app, monkeypatch):
         listener.settimeout(1)
         connection, _ = listener.accept()
         connection.close()
-        assert connections == [("127.0.0.1", port, 2)]
+        assert [(address, p) for address, p, _ in connections] == [("127.0.0.1", port)]
+        assert 0 < connections[0][2] <= 2
         catalog = _hosts(client, run_id=run["id"])
         assert [host["response"] for host in catalog["hosts"]] == ["open", "unknown"]
         assert all(host["response"] == "unknown" for host in _hosts(client)["hosts"])
@@ -261,7 +262,7 @@ def test_scope_budget_counts_deduped_endpoints_without_connections(app, monkeypa
         assert (plan["address_count"], plan["work_items"], plan["capability"]) == (
             32,
             128,
-            "preview_only",
+            "batch",
         )
         assert len(plan["scope"]["selection"]["endpoints"]) == 131
         assert plan["scope"]["candidate_count"] == 33
@@ -275,7 +276,6 @@ def test_scope_budget_counts_deduped_endpoints_without_connections(app, monkeypa
         ] == endpoints
         assert plan["scope"]["target_connections"] == plan["scope"]["dns_queries"] == 0
         assert _json(client.get(f"{API}/previews/{plan['id']}")) == plan
-        assert client.post(f"{API}/runs", json={"preview_id": plan["id"]}).status_code == 409
 
         for chosen, expected in [
             ([_endpoint(address) for address in addresses], ("实际地址 33", "端点 33")),

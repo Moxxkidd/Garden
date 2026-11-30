@@ -15,7 +15,7 @@ from app.core.errors import InputValidationError
 from app.core.settings import get_settings
 from app.schemas.network import LOCAL_NAME
 
-app = typer.Typer(help="主机清单、范围预览与单端点 TCP 观察。", no_args_is_help=True)
+app = typer.Typer(help="主机清单、冻结范围与 TCP/UDP 端点观察。", no_args_is_help=True)
 
 
 def _request(method, path, payload=None):
@@ -31,12 +31,26 @@ def _request(method, path, payload=None):
 
 
 @app.command()
-def preview(address: str, port: int, environment: str = LOCAL_NAME, location: str = LOCAL_NAME):
-    """通过已获授权的 IP 或主机名预览 TCP 端点。"""
+def preview(
+    address: str,
+    port: int,
+    environment: str = LOCAL_NAME,
+    location: str = LOCAL_NAME,
+    protocol: str = "tcp",
+    dns_name: str | None = None,
+):
+    """预览已获授权的端点。受管 DNS 使用 --protocol udp --dns-name 自有健康记录。"""
     _request(
         "POST",
         "previews",
-        dict(address=address, port=port, environment=environment, location=location),
+        dict(
+            address=address,
+            port=port,
+            protocol=protocol,
+            dns_name=dns_name,
+            environment=environment,
+            location=location,
+        ),
     )
 
 
@@ -56,6 +70,12 @@ def runs():
 def show(run_id: int):
     """查看指定运行及其观察。"""
     _request("GET", f"runs/{run_id}")
+
+
+@app.command()
+def cancel(run_id: int):
+    """取消该运行，保留已完成的端点证据。"""
+    _request("POST", f"runs/{run_id}/cancel")
 
 
 @app.command("show-preview")
@@ -142,15 +162,24 @@ def scope_preview(
     endpoint: Annotated[
         list[str] | None, typer.Option(help="按 IP=端口 填写，可重复指定。")
     ] = None,
+    udp_endpoint: Annotated[
+        list[str] | None, typer.Option(help="UDP 端点 IP=端口，可重复指定。")
+    ] = None,
+    dns_name: Annotated[
+        str | None, typer.Option(help="所选受管 UDP 端点的自有 DNS 健康记录。")
+    ] = None,
 ):
-    """从已确认来源预览选中的 TCP 端点。"""
+    """从已确认来源预览选中的端点。"""
     try:
         endpoints = []
-        for value in endpoint or []:
-            address, port = value.rsplit("=", 1)
-            endpoints.append(dict(address=address, port=int(port)))
+        for protocol, values, name in (("tcp", endpoint, None), ("udp", udp_endpoint, dns_name)):
+            for value in values or []:
+                address, port = value.rsplit("=", 1)
+                endpoints.append(
+                    dict(address=address, port=int(port), protocol=protocol, dns_name=name)
+                )
     except ValueError:
-        handle_cli_error(InputValidationError("--endpoint 须使用 IP=端口。"))
+        handle_cli_error(InputValidationError("端点须使用 IP=端口。"))
         return
     _request(
         "POST",

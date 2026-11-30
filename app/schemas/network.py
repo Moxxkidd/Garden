@@ -1,5 +1,6 @@
 """Requests and shared projections for the network entry points."""
 
+import re
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
@@ -13,6 +14,7 @@ from pydantic import (
     IPvAnyNetwork,
     StringConstraints,
     computed_field,
+    model_validator,
 )
 from pydantic_core import PydanticCustomError
 
@@ -35,11 +37,29 @@ UTCTimestamp = Annotated[datetime, AfterValidator(_utc)]
 
 PreviewID = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
 LiteralIP = Annotated[IPvAnyAddress, BeforeValidator(_literal_ip)]
-TCPPort = Annotated[int, Field(strict=True, ge=1, le=65535)]
+EndpointPort = Annotated[int, Field(strict=True, ge=1, le=65535)]
 OptionalCIDR = Annotated[IPvAnyNetwork | None, BeforeValidator(lambda value: value or None)]
 TargetInput = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[^/%\s]+$")
 ]
+
+
+DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+
+
+def hostname(value: str) -> str:
+    try:
+        name = value.encode("idna").decode("ascii").lower()
+    except UnicodeError as error:
+        raise ValueError("主机名无效") from error
+    labels = name.removesuffix(".").split(".")
+    if (
+        len(name.removesuffix(".")) > 253
+        or labels[-1].isdigit()
+        or any(DNS_LABEL.fullmatch(label) is None for label in labels)
+    ):
+        raise ValueError("主机名无效")
+    return name
 
 
 class NetworkContext(BaseModel):
@@ -49,16 +69,30 @@ class NetworkContext(BaseModel):
     location: Label = LOCAL_NAME
 
 
-class NetworkPreviewRequest(NetworkContext):
-    address: TargetInput
-    port: TCPPort
+def _health_name(value: str) -> str:
+    return hostname(value).removesuffix(".") + "."
 
 
-class NetworkEndpointInput(BaseModel):
+class TransportInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    port: EndpointPort
+    protocol: Literal["tcp", "udp"] = "tcp"
+    dns_name: Annotated[str, AfterValidator(_health_name)] | None = None
+
+    @model_validator(mode="after")
+    def check_dns_transport(self):
+        if self.dns_name is not None and self.protocol != "udp":
+            raise ValueError("自有 DNS 健康记录须选择 UDP。")
+        return self
+
+
+class NetworkPreviewRequest(NetworkContext, TransportInput):
+    address: TargetInput
+
+
+class NetworkEndpointInput(TransportInput):
     address: LiteralIP
-    port: TCPPort
 
 
 class NetworkScopeRequest(NetworkContext):
@@ -77,6 +111,8 @@ class NetworkEndpointView(BaseModel):
     address: str
     address_family: Literal[4, 6]
     port: int
+    protocol: Literal["tcp", "udp"] = "tcp"
+    dns_name: str | None = None
 
 
 class NetworkSkippedEndpoint(NetworkEndpointView):
@@ -102,10 +138,25 @@ class NetworkPreviewView(BaseModel):
     address: str | None
     address_family: Literal[4, 6] | None
     port: int | None
-    protocol: Literal["tcp"] = "tcp"
     scope: NetworkScopeView | None
     timeout_seconds: int
+    batch_timeout_seconds: int | None
     created_at: UTCTimestamp
+
+    def frozen_endpoints(self) -> list[NetworkEndpointView]:
+        if self.scope is not None:
+            return self.scope.endpoints
+        return [
+            NetworkEndpointView(
+                address=self.address, address_family=self.address_family, port=self.port
+            )
+        ]
+
+    @computed_field
+    @property
+    def protocol(self) -> Literal["tcp", "udp"] | None:
+        protocols = {item.protocol for item in self.frozen_endpoints()}
+        return protocols.pop() if len(protocols) == 1 else None
 
     @computed_field
     @property
@@ -119,29 +170,36 @@ class NetworkPreviewView(BaseModel):
 
     @computed_field
     @property
-    def capability(self) -> Literal["single_endpoint", "preview_only", "empty"]:
+    def capability(self) -> Literal["single_endpoint", "batch", "empty"]:
         if self.work_items == 0:
             return "empty"
-        return "single_endpoint" if self.work_items == 1 else "preview_only"
+        return "single_endpoint" if self.work_items == 1 else "batch"
 
 
 class NetworkStartView(BaseModel):
     id: int
 
 
-class NetworkObservationView(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class NetworkEndpointResult(NetworkEndpointView):
+    run_id: int
+    location: str
+    state: Literal["pending", "in_progress", "not_checked", "open", "refused", "unknown"]
+    reason: str | None
+    evidence_type: Literal["tcp_connect", "dns_query"] | None = None
+    claimed_at: UTCTimestamp | None = None
+    observed_at: UTCTimestamp | None = None
+    datagrams_sent: int | None = None
+    datagrams_received: int | None = None
+    dns_rcode: str | None = None
+    os_errno: int | None = None
 
-    state: Literal["open", "refused", "unknown"]
-    evidence_type: Literal["tcp_connect"]
-    reason: str
-    attempts: Literal[1] = 1
-    observed_at: UTCTimestamp
+    @computed_field
+    @property
+    def attempts(self) -> int:
+        return int(self.state in ("in_progress", "open", "refused", "unknown"))
 
 
 class NetworkRunView(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: int
     preview: NetworkPreviewView
     status: Literal["queued", "running", "completed", "cancelled", "interrupted", "failed"]
@@ -149,7 +207,36 @@ class NetworkRunView(BaseModel):
     created_at: UTCTimestamp
     started_at: UTCTimestamp | None
     finished_at: UTCTimestamp | None
-    observation: NetworkObservationView | None
+    batch_timeout_seconds: int | None
+    remaining_seconds: float | None
+    endpoints: list[NetworkEndpointResult]
+
+    @computed_field
+    @property
+    def planned(self) -> int:
+        return len(self.endpoints)
+
+    @computed_field
+    @property
+    def attempted(self) -> int:
+        return sum(item.attempts for item in self.endpoints)
+
+    @computed_field
+    @property
+    def not_checked(self) -> int:
+        return sum(item.state == "not_checked" for item in self.endpoints)
+
+    @computed_field
+    @property
+    def unknown(self) -> int:
+        return sum(item.state == "unknown" for item in self.endpoints)
+
+    @computed_field
+    @property
+    def observation(self) -> NetworkEndpointResult | None:
+        if len(self.endpoints) == 1 and self.endpoints[0].observed_at is not None:
+            return self.endpoints[0]
+        return None
 
 
 class NetworkSourceRequest(NetworkContext):
@@ -224,7 +311,7 @@ class NetworkHostView(BaseModel):
     aliases: list[str]
     provenance: list[NetworkProvenance]
     response: Literal["open", "refused", "unknown"] = "unknown"
-    observation: NetworkObservationView | None = None
+    observation: NetworkEndpointResult | None = None
 
 
 class NetworkHostsView(BaseModel):

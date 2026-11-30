@@ -44,7 +44,7 @@ def quiesce(app, cancel):
             app.state.project_schedules.stop.set()
             return dict(idle=True)
         app.state.project_schedules.stop.set()
-        network_cancelled = app.state.network_scan.cancel_queued()
+        network_cancelled = app.state.network_scan.stop_active()
         with session_scope() as session:
             ids = list(
                 session.scalars(

@@ -61,6 +61,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        app.state.network_scan.stop_active()
         app.state.project_schedules.shutdown()
         app.state.export_jobs.shutdown()
         app.state.manual_login.shutdown()

@@ -1,41 +1,57 @@
 {% extends "base.html" %}
 {% block content %}
+  {% set reasons = {
+    "connected": "系统连接成功", "connection_refused": "系统明确拒绝连接", "timeout": "等待超时",
+    "dns_response": "收到匹配的 DNS 应答", "dns_mismatch": "DNS 应答与请求不匹配",
+    "dns_invalid": "DNS 应答不完整或格式无效", "late_response": "应答已超过本项截止时间",
+    "socket_error": "系统套接字错误", "user_cancelled": "用户取消", "runtime_stopped": "实例停机",
+    "instance_interrupted": "上次实例中断", "runner_failed": "观察器执行失败", "dispatch_failed": "派发失败",
+    "batch_deadline": "批次预算耗尽", "target_policy_blocked": "当前地址策略拒绝",
+    "unsupported_udp": "尚无已支持的 UDP 证据方式", "legacy_unrecorded": "旧运行未登记逐项证据",
+    "finished": "已处理全部端点"
+  } %}
   <div class="flex flex-wrap gap-4 text-sm">
     <a class="underline" href="/network">返回网络扫描</a>
     <a class="underline" href="/network/hosts?environment={{ run.preview.environment | urlencode }}&amp;run_id={{ run.id }}">在主机清单查看本轮响应</a>
   </div>
   <h1 class="mb-6 mt-3 text-2xl font-semibold">网络运行 #{{ run.id }}</h1>
   <section class="rounded-xl border border-black/10 bg-white p-6">
+    <p class="mb-4 font-medium">计划 {{ run.planned }} · 已尝试 {{ run.attempted }} · 未执行 {{ run.not_checked }} · 未知 {{ run.unknown }}</p>
     <dl class="grid gap-4 text-sm sm:grid-cols-2">
-      <div><dt class="font-medium">端点</dt><dd class="break-all font-mono">{{ run.preview.address }} · TCP {{ run.preview.port }} · IPv{{ run.preview.address_family }}</dd></div>
-      <div><dt class="font-medium">状态</dt><dd>{{ run.status }}</dd></div>
-      <div><dt class="font-medium">环境</dt><dd class="break-words">{{ run.preview.environment }}</dd></div>
-      <div><dt class="font-medium">观察位置</dt><dd class="break-words">{{ run.preview.location }}</dd></div>
-      <div><dt class="font-medium">提交时间</dt><dd><time datetime="{{ run.created_at.isoformat() }}">{{ run.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></dd></div>
-      {% if run.started_at %}
-        <div><dt class="font-medium">开始时间</dt><dd><time datetime="{{ run.started_at.isoformat() }}">{{ run.started_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></dd></div>
-      {% endif %}
-      {% if run.finished_at %}
-        <div><dt class="font-medium">结束时间</dt><dd><time datetime="{{ run.finished_at.isoformat() }}">{{ run.finished_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></dd></div>
-      {% endif %}
+      <div><dt>状态</dt><dd>{{ run.status }}{% if run.reason %} · {{ reasons.get(run.reason, run.reason) }}{% endif %}</dd></div>
+      <div><dt>剩余预算</dt><dd>{% if run.remaining_seconds is not none %}{{ run.remaining_seconds }} / {{ run.batch_timeout_seconds }} 秒{% elif run.batch_timeout_seconds is not none %}中断时未知 / {{ run.batch_timeout_seconds }} 秒{% else %}旧运行未记录{% endif %}</dd></div>
+      <div><dt>环境</dt><dd>{{ run.preview.environment }}</dd></div>
+      <div><dt>观察位置</dt><dd>{{ run.preview.location }}</dd></div>
+      <div><dt>提交时间</dt><dd>{{ run.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</dd></div>
+      {% if run.started_at %}<div><dt>开始时间</dt><dd>{{ run.started_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</dd></div>{% endif %}
+      {% if run.finished_at %}<div><dt>结束时间</dt><dd>{{ run.finished_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</dd></div>{% endif %}
     </dl>
+    {% if run.status in ("queued", "running") %}
+      <form action="/api/network/runs/{{ run.id }}/cancel" method="post" hx-boost="false" class="mt-4 flex items-center gap-4 text-sm">
+        <button type="submit" class="rounded-lg border border-slate-300 px-4 py-2">取消运行</button>
+        <a class="underline" href="/network/runs/{{ run.id }}" hx-boost="false">刷新状态</a>
+      </form>
+    {% endif %}
   </section>
   <section class="mt-6 rounded-xl border border-black/10 bg-white p-6">
     <h2 class="text-lg font-semibold">端点观察</h2>
-    {% if run.observation %}
-      {% set observation = run.observation %}
-      {% set reasons = {'connected': '系统连接成功', 'connection_refused': '系统明确拒绝连接', 'timeout': '连接超时，端点状态未知'} %}
-      <dl class="mt-3 grid gap-4 text-sm sm:grid-cols-2">
-        <div><dt class="font-medium">结果</dt><dd>{{ observation.state }} · {{ reasons[observation.reason] }}</dd></div>
-        <div><dt class="font-medium">证据</dt><dd>TCP 连接 · {{ observation.attempts }} 次尝试</dd></div>
-        <div><dt class="font-medium">观测时间</dt><dd><time datetime="{{ observation.observed_at.isoformat() }}">{{ observation.observed_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></dd></div>
-      </dl>
-    {% elif run.status in ['queued', 'running'] %}
-      <p class="mt-3 text-sm text-slate-600">正在等待本次观察结果。</p>
-      <a class="mt-3 inline-block text-sm underline" href="/network/runs/{{ run.id }}" hx-boost="false">刷新状态</a>
-    {% else %}
-      {% set reasons = {'instance_interrupted': '上次实例停止，未保存端点观察。', 'runtime_stopped': '实例停机，排队中的观察已取消。', 'target_policy_blocked': '当前地址策略拒绝该端点。', 'dispatch_failed': '任务未能派发。', 'runner_failed': 'TCP 观察器执行失败。'} %}
-      <p class="mt-3 text-sm text-slate-600">{{ reasons[run.reason] }}</p>
-    {% endif %}
+    <ol class="mt-3 divide-y divide-slate-200">
+      {% set states = {"pending": "待领取", "in_progress": "已领取", "not_checked": "未执行", "open": "open", "refused": "refused", "unknown": "unknown"} %}
+      {% for item in run.endpoints %}
+        <li class="grid gap-2 py-3 text-sm sm:grid-cols-2">
+          <div>
+            <span class="break-all font-mono">{{ item.address }} · {{ item.protocol | upper }} {{ item.port }} · IPv{{ item.address_family }}</span>
+            {% if item.dns_name %}<p class="break-all">DNS A · {{ item.dns_name }}</p>{% endif %}
+            <p>{{ states[item.state] }}{% if item.reason %} · {{ reasons.get(item.reason, item.reason) }}{% endif %}{% if item.os_errno is not none %}（errno {{ item.os_errno }}）{% endif %}</p>
+          </div>
+          <div>
+            {% if item.evidence_type %}<p>{{ "TCP 连接" if item.evidence_type == "tcp_connect" else "DNS 查询" }} · {{ item.attempts }} 次尝试{% if item.dns_rcode %} · {{ item.dns_rcode }}{% endif %}</p>{% endif %}
+            {% if item.protocol == "udp" and item.attempts %}<p>数据报发送 {{ item.datagrams_sent if item.datagrams_sent is not none else "未知" }}，接收 {{ item.datagrams_received if item.datagrams_received is not none else "未知" }}</p>{% endif %}
+            {% if item.claimed_at %}<p>领取于 <time>{{ item.claimed_at.isoformat() }}</time></p>{% endif %}
+            {% if item.observed_at %}<p>记录于 <time>{{ item.observed_at.isoformat() }}</time></p>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
   </section>
 {% endblock %}
