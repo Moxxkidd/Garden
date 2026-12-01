@@ -16,8 +16,8 @@ Garden 支持从一个 HTTP(S) URL 开始，也支持为项目绑定多个入口
 
 | 项目 | 已核实状态 |
 | --- | --- |
-| 源码版本 | **2.5.0**，新增[HTTP 与 SSH 服务证据](docs/versions/v3.0/v2.5.0.md) |
-| 数据结构 | SQLite，迁移 head **0020**，在端点观察中保存服务证据 |
+| 源码版本 | **2.6.0**，新增[OS 家族候选与系统记录比对](docs/versions/v3.0/v2.6.0.md) |
+| 数据结构 | SQLite，迁移 head **0021**，按运行及端点归档资产方系统记录 |
 | 核心运行环境 | Python **≥3.10**；最终 CI 验证 Linux Python 3.10 / 3.12 |
 | 11 月 14 日候选 | `8146a43`；两版各 **993 passed**，CLI smoke / Docker build 通过 |
 | 11 月 19 日排查 | 数据目录、安装备份、恢复、清理及部署复测见[实施记录](docs/versions/v2.0.0.md#2026-11-19-发布候选排查) |
@@ -107,7 +107,7 @@ garden network start PREVIEW_ID
 garden network cancel RUN_ID
 ```
 
-CLI 复用受管 Garden 实例。Web、CLI 与 API 共用来源、范围和运行结果。接口字段及本版验收见[版本说明](docs/versions/v3.0/v2.5.0.md)。
+CLI 复用受管 Garden 实例。Web、CLI 与 API 共用来源、范围和运行结果。在自有机器运行 `garden network system-record 环境 IP 对象 层次 来源` 可导出本地 OS 家族，本机导出时填写 `host` 或 `container`。资产方记录另可标注 `proxy` 或 `service`。可从端点详情导入，或运行 `garden network import-system-record 运行ID 端点序号 文件.json`。确认对象和层次相同时可加 `--same-object`。比较时间窗为 24 小时（含边界）。[接口与验收](docs/versions/v3.0/v2.6.0.md)
 
 ### 观察 HTTP 与 SSH 服务证据
 

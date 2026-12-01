@@ -62,6 +62,7 @@ def test_upgrade_database_creates_current_schema(tmp_path):
         "network_runs",
         "network_observations",
         "network_sources",
+        "network_system_records",
     } <= tables
     context_columns = {
         column["name"] for column in inspect(create_engine(url)).get_columns("scan_contexts")
@@ -90,7 +91,7 @@ def test_stamp_existing_database_preserves_rows(tmp_path):
 
     with engine.connect() as connection:
         assert connection.scalar(text("select count(*) from targets")) == 1
-        assert connection.scalar(text("select version_num from alembic_version")) == "0020"
+        assert connection.scalar(text("select version_num from alembic_version")) == "0021"
 
 
 def test_legacy_scan_assets_are_backfilled_into_anonymous_context(tmp_path):
@@ -184,7 +185,7 @@ def test_unified_assessment_migration_round_trip(tmp_path):
 
     upgrade_database(url)
     with create_engine(url).connect() as connection:
-        assert connection.scalar(text("select version_num from alembic_version")) == "0020"
+        assert connection.scalar(text("select version_num from alembic_version")) == "0021"
 
 
 def test_application_requires_explicit_stamp_for_unversioned_legacy_database(tmp_path, monkeypatch):
@@ -238,7 +239,7 @@ def test_application_auto_migrates_fresh_database_in_development(tmp_path, monke
         assert client.get("/healthz").status_code == 200
 
     with create_engine(url).connect() as connection:
-        assert connection.scalar(text("select version_num from alembic_version")) == "0020"
+        assert connection.scalar(text("select version_num from alembic_version")) == "0021"
 
 
 def test_database_cli_upgrade_and_current(tmp_path, monkeypatch):
@@ -251,7 +252,7 @@ def test_database_cli_upgrade_and_current(tmp_path, monkeypatch):
     current_result = runner.invoke(cli_app, ["db", "current"])
 
     assert upgrade_result.exit_code == 0
-    assert "0020" in current_result.stdout
+    assert "0021" in current_result.stdout
 
 
 def test_database_cli_stamp_existing_preserves_legacy_rows(tmp_path, monkeypatch):
@@ -645,7 +646,7 @@ def test_known_context_drift_upgrade_preserves_data_and_uniqueness(tmp_path, sha
     assert backup is not None and backup.is_file()
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT name FROM targets")) == "keep"
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0020"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021"
     inspector = inspect(engine)
     assert "temporary_secret_ref" in {c["name"] for c in inspector.get_columns("scan_contexts")}
     unique = inspector.get_unique_constraints("scan_contexts") + [

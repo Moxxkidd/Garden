@@ -37,6 +37,12 @@ ARP_TABLE = Path("/proc/net/arp")
 CSV_COLUMNS = {"address", "hostname", "observed_at"}
 
 
+def content_digest(payload) -> str:
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
 def parse_asset_csv(text: str) -> list[NetworkSourceEntry]:
     rows = csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline=""), strict=True)
     entries = []
@@ -167,9 +173,7 @@ class NetworkSources:
         )
         with session_scope() as session, atomic_import(session):
             if is_csv:
-                digest = hashlib.sha256(
-                    json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
-                ).hexdigest()
+                digest = content_digest(rows)
                 previous = session.scalar(
                     select(NetworkSource).filter_by(
                         environment=source.environment,
@@ -225,9 +229,11 @@ class NetworkSources:
                         )
                     )
         evidence_by_ip = {}
+        endpoints_by_ip = {}
         if run and run.preview.environment == query.environment:
             priority = {"open": 3, "refused": 2, "unknown": 1}
             for item in run.endpoints:
+                endpoints_by_ip.setdefault(item.address, []).append(item)
                 if item.observed_at is None or item.state not in priority:
                     continue
                 previous = evidence_by_ip.get(item.address)
@@ -245,6 +251,7 @@ class NetworkSources:
                     provenance=records,
                     response=evidence.state if evidence else "unknown",
                     observation=evidence,
+                    endpoints=endpoints_by_ip.get(str(ip), []),
                 )
             )
         return NetworkHostsView(

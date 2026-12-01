@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import TypeAdapter, ValidationError
 
 from app.api.routes.identities import check_origin
-from app.core.errors import GardenError, InputValidationError, ResourceNotFoundError
+from app.core.errors import ConflictError, GardenError, InputValidationError, ResourceNotFoundError
 from app.schemas.network import (
     LOCAL_NAME,
     Label,
@@ -25,7 +25,10 @@ from app.schemas.network import (
     NetworkStartRequest,
     NetworkStartView,
     PreviewID,
+    SystemRecord,
+    SystemRecordImport,
 )
+from app.services.network_os import import_system_record
 from app.services.network_sources import neighbors_supported
 
 router = APIRouter(tags=["network"])
@@ -57,6 +60,15 @@ def runs_api(request: Request) -> list[NetworkRunView]:
 
 @router.get("/api/network/runs/{run_id}")
 def show_api(request: Request, run_id: int) -> NetworkRunView:
+    return request.app.state.network_scan.show(run_id)
+
+
+@router.post("/api/network/runs/{run_id}/endpoints/{position}/system-records")
+def system_record_api(
+    request: Request, run_id: int, position: int, payload: SystemRecordImport
+) -> NetworkRunView:
+    check_origin(request)
+    import_system_record(run_id, position, payload)
     return request.app.state.network_scan.show(run_id)
 
 
@@ -177,12 +189,40 @@ def start_page(request: Request, preview_id: Annotated[str, Form()]):
 
 @router.get("/network/runs/{run_id}", response_class=HTMLResponse, include_in_schema=False)
 def show_page(request: Request, run_id: int):
+    return _render_run(request, run_id)
+
+
+def _render_run(request, run_id, *, error=None, status_code=200):
     run = request.app.state.network_scan.show(run_id)
     return templates.TemplateResponse(
         request=request,
         name="network_run.html",
-        context={"page_title": f"网络运行 #{run.id}", "run": run},
+        context={"page_title": f"网络运行 #{run.id}", "run": run, "error": error},
+        status_code=status_code,
     )
+
+
+@router.post("/network/runs/{run_id}/endpoints/{position}/system-records", include_in_schema=False)
+def system_record_page(
+    request: Request,
+    run_id: int,
+    position: int,
+    record_json: Annotated[str, Form()],
+    same_object: Annotated[bool, Form()] = False,
+):
+    check_origin(request)
+    try:
+        record = SystemRecord.model_validate_json(record_json)
+        import_system_record(
+            run_id, position, SystemRecordImport(record=record, same_object=same_object)
+        )
+    except ValidationError as error:
+        return _render_run(request, run_id, error=error.errors()[0]["msg"], status_code=422)
+    except ConflictError as error:
+        return _render_run(request, run_id, error=str(error), status_code=409)
+    except InputValidationError as error:
+        return _render_run(request, run_id, error=str(error), status_code=400)
+    return RedirectResponse(f"/network/runs/{run_id}#endpoint-{position}", status_code=303)
 
 
 def _render_hosts(request, query, *, source_preview=None, error=None, status_code=200):

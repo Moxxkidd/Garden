@@ -40,10 +40,12 @@ from app.schemas.network import (
     NetworkRunView,
     NetworkScopeRequest,
     NetworkScopeView,
+    NetworkServiceEvidence,
     NetworkSkippedEndpoint,
     NetworkStartView,
 )
 from app.services.collection_executor import executor_operation, submission_operation
+from app.services.network_os import assess_os
 from app.services.network_service_evidence import ServiceObservation, observe_service
 from app.services.network_sources import NetworkSources, in_cidr
 from app.services.scan_application import ScanDispatcher
@@ -157,6 +159,7 @@ def _run_view(run: NetworkRun, remaining: float | None) -> NetworkRunView:
     items = []
     for position, endpoint in enumerate(plan.frozen_endpoints()):
         row = stored.get(position)
+        service = None
         if row is None and legacy_attempt:
             evidence = dict(state="unknown", reason=run.reason)
         elif row is None:
@@ -180,12 +183,21 @@ def _run_view(run: NetworkRun, remaining: float | None) -> NetworkRunView:
                 )
             }
             if row.service_evidence is not None:
-                evidence["service_evidence"] = dict(
-                    row.service_evidence, source_run_id=run.id, observed_at=row.observed_at
+                service = NetworkServiceEvidence(
+                    **row.service_evidence, source_run_id=run.id, observed_at=row.observed_at
                 )
         items.append(
             NetworkEndpointResult(
-                **endpoint.model_dump(), run_id=run.id, location=plan.location, **evidence
+                **endpoint.model_dump(),
+                run_id=run.id,
+                position=position,
+                environment=plan.environment,
+                location=plan.location,
+                service_evidence=service,
+                os_assessment=assess_os(
+                    service, row.os_subject if row else None, row.system_records if row else []
+                ),
+                **evidence,
             )
         )
     return NetworkRunView(
@@ -362,14 +374,24 @@ class NetworkScanService:
         return NetworkStartView(id=run.id)
 
     def runs(self, *, limit: int | None = None) -> list[NetworkRunView]:
-        query = select(NetworkRun).options(joinedload(NetworkRun.observations))
+        query = select(NetworkRun).options(
+            joinedload(NetworkRun.observations).selectinload(NetworkObservation.system_records)
+        )
         with session_scope() as session:
             rows = session.scalars(query.order_by(NetworkRun.id.desc()).limit(limit)).unique()
             return [_run_view(row, self._budget_left(row)) for row in rows]
 
     def show(self, run_id: int) -> NetworkRunView:
         with session_scope() as session:
-            run = session.get(NetworkRun, run_id, options=[joinedload(NetworkRun.observations)])
+            run = session.get(
+                NetworkRun,
+                run_id,
+                options=[
+                    joinedload(NetworkRun.observations).selectinload(
+                        NetworkObservation.system_records
+                    )
+                ],
+            )
             if run is None:
                 raise ResourceNotFoundError(f"网络扫描运行 {run_id} 不存在。")
             return _run_view(run, self._budget_left(run))

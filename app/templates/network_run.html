@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% from "network_os.html" import os_evidence %}
 {% block content %}
+  {% if error %}<p role="alert" class="mb-4 text-red-800">{{ error }}</p>{% endif %}
   {% set reasons = {
     "connected": "系统连接成功", "connection_refused": "系统明确拒绝连接", "timeout": "等待超时",
     "dns_response": "收到匹配的 DNS 应答", "dns_mismatch": "DNS 应答与请求不匹配",
@@ -42,7 +44,7 @@
     <ol class="mt-3 divide-y divide-slate-200">
       {% set states = {"pending": "待领取", "in_progress": "已领取", "not_checked": "未执行", "open": "open", "refused": "refused", "unknown": "unknown"} %}
       {% for item in run.endpoints %}
-        <li class="grid gap-2 py-3 text-sm sm:grid-cols-2">
+        <li id="endpoint-{{ item.position }}" class="grid gap-2 py-3 text-sm sm:grid-cols-2">
           <div>
             <span class="break-all font-mono">{{ item.address }} · {{ item.protocol | upper }} {{ item.port }} · IPv{{ item.address_family }}</span>
             {% if item.dns_name %}<p class="break-all">DNS A · {{ item.dns_name }}</p>{% endif %}
@@ -74,6 +76,21 @@
           {% elif item.observed_at %}
             <p class="sm:col-span-2">服务证据 · 当时未采集</p>
           {% endif %}
+          <div class="sm:col-span-2">
+            {{ os_evidence(item) }}
+            {% if item.observed_at %}
+              <details class="mt-3">
+                <summary class="cursor-pointer">导入资产方系统记录</summary>
+                <form action="/network/runs/{{ run.id }}/endpoints/{{ item.position }}/system-records" method="post" hx-boost="false" class="mt-2 space-y-2">
+                  <label class="block">系统记录 JSON（system-record-v1）
+                    <textarea class="block w-full rounded border border-slate-300 p-2" name="record_json" rows="3" required></textarea>
+                  </label>
+                  <label class="block"><input type="checkbox" name="same_object" value="true"> 我确认此记录的对象和层次与本端点的服务运行环境相同</label>
+                  <button type="submit" class="rounded border border-slate-300 px-3 py-2">导入此端点</button>
+                </form>
+              </details>
+            {% endif %}
+          </div>
           {% if item.protocol == "tcp" %}
             <a class="underline sm:col-span-2" href="/network?address={{ item.address | urlencode }}&amp;port={{ item.port }}&amp;environment={{ run.preview.environment | urlencode }}&amp;location={{ run.preview.location | urlencode }}">带入此端点新建预览</a>
           {% endif %}

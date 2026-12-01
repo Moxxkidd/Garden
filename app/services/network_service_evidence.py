@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from socket import socket
 
 from app.redaction.display import redact_display_text
-from app.schemas.network import ExpectedService, NetworkEndpointView
+from app.schemas.network import ExpectedService, NetworkEndpointView, OSFamily
 
 METADATA_LIMIT = 8192
 SSH_IDENTIFICATION_LIMIT = 255
@@ -15,6 +15,9 @@ HTTP_FIELD = re.compile(rb"([!#$%&'*+.^_\x60|~0-9A-Za-z-]+):([\t\x20-\x7e\x80-\x
 SSH_IDENTIFICATION = re.compile(rb"SSH-(2\.0|1\.99)-([!-,.-~]+)(?: [^\x00\r\n]*)?\r?")
 PRODUCT = re.compile(rb"[A-Za-z][A-Za-z0-9.-]{0,39}")
 VERSION = re.compile(rb"[vV]?[0-9][A-Za-z0-9.+_-]{0,31}")
+# Only exact, standalone declarations survive. Free-form comments stay on the socket.
+HTTP_OS = {b"(Linux)": "Linux", b"(Windows)": "Windows", b"(macOS)": "macOS"}
+SSH_OS = {b"OS=Linux": "Linux", b"OS=Windows": "Windows", b"OS=macOS": "macOS"}
 RULES = {
     "http": ("http_response_headers", "http-head-v1"),
     "ssh": ("ssh_identification", "ssh-ident-v1"),
@@ -32,6 +35,8 @@ class ServiceObservation:
     product: str | None = None
     version: str | None = None
     http_status: int | None = None
+    declared_os_family: OSFamily | None = None
+    os_rule_revision: str = "os-family-v1"
 
 
 def _read_metadata(
@@ -115,6 +120,8 @@ def _observe_http(
     server = server_headers[0].split(maxsplit=1) if len(server_headers) == 1 else []
     product, _, version = server[0].partition(b"/") if server else (b"", b"", b"")
     _record_software(result, product, version)
+    if result.product and len(server) == 2:
+        result.declared_os_family = HTTP_OS.get(server[1].strip())
 
 
 def _observe_ssh(
@@ -137,6 +144,7 @@ def _observe_ssh(
     if separator and not VERSION.fullmatch(version):
         product = b""
     _record_software(result, product, version)
+    result.declared_os_family = SSH_OS.get(metadata.rstrip(b"\r").partition(b" ")[2])
 
 
 def observe_service(

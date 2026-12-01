@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import (
     AfterValidator,
+    AwareDatetime,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -193,6 +194,54 @@ class NetworkStartView(BaseModel):
     id: int
 
 
+OSFamily = Literal["Linux", "Windows", "macOS", "unknown"]
+SystemLayer = Literal["host", "container", "proxy", "service"]
+
+
+class SystemSubject(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    object_id: Label
+    layer: SystemLayer
+
+
+class SystemRecord(SystemSubject):
+    schema_version: Literal["system-record-v1"]
+    environment: Label
+    address: LiteralIP
+    observed_at: AwareDatetime | None
+    source: Label
+    family: OSFamily
+
+
+class SystemRecordImport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    record: SystemRecord
+    same_object: bool = False
+
+
+class SystemComparison(BaseModel):
+    record: SystemRecord
+    imported_at: UTCTimestamp
+    result: Literal["consistent", "conflict", "reference"]
+    reason: Literal[
+        "same_object_24h", "unlinked_object", "time_unknown", "outside_24h", "family_unknown"
+    ]
+
+
+class OSAssessment(BaseModel):
+    family: OSFamily
+    rule_revision: str | None
+    subject: SystemSubject | None
+    reason: Literal["explicit_service_declaration", "no_explicit_family"]
+    comparisons: list[SystemComparison]
+    status: Literal["consistent", "conflict", "insufficient"]
+    inferred_from_service: int
+    declared_sources: int
+    independently_verified: Literal[0] = 0
+
+
 class NetworkServiceEvidence(BaseModel):
     source_run_id: int
     observed_at: UTCTimestamp
@@ -205,9 +254,14 @@ class NetworkServiceEvidence(BaseModel):
     product: str | None
     version: str | None
     http_status: int | None
+    declared_os_family: OSFamily | None = None
+    os_rule_revision: str | None = None
 
 
 class NetworkEndpointResult(NetworkEndpointView):
+    position: int
+    environment: str
+    os_assessment: OSAssessment
     run_id: int
     location: str
     state: Literal["pending", "in_progress", "not_checked", "open", "refused", "unknown"]
@@ -340,6 +394,7 @@ class NetworkHostView(BaseModel):
     provenance: list[NetworkProvenance]
     response: Literal["open", "refused", "unknown"] = "unknown"
     observation: NetworkEndpointResult | None = None
+    endpoints: list[NetworkEndpointResult] = Field(default_factory=list)
 
 
 class NetworkHostsView(BaseModel):

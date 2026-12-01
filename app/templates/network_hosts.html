@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "network_os.html" import os_evidence %}
 {% block content %}
   <a class="text-sm underline" href="/network">返回网络扫描</a>
   <h1 class="mb-6 mt-3 text-2xl font-semibold">主机清单</h1>
@@ -81,7 +82,16 @@
                       <div>{{ source_names[item.source_id] }}{% if item.interface %} · {{ item.interface }}{% endif %} · {{ item.observed_at.isoformat() if item.observed_at else '来源时间未知' }}</div>
                     {% endfor %}
                   </td>
-                  <td>{{ host.response if host.response != 'unknown' else '未知' }}{% if host.observation %} · {{ host.observation.observed_at.isoformat() }}{% endif %}</td>
+                  <td>{{ host.response if host.response != 'unknown' else '未知' }}{% if host.observation %} · {{ host.observation.observed_at.isoformat() }}{% endif %}
+                    {% for item in host.endpoints %}
+                      <details class="my-2">
+                        <summary>{{ item.protocol | upper }} {{ item.port }} · {{ (item.service_evidence.service if item.service_evidence else none) or '服务未知' }} · {{ item.os_assessment.family }}</summary>
+                        {% if item.service_evidence %}<p>{{ item.service_evidence.product or '产品未知' }} · {{ item.service_evidence.version or '版本未知' }}</p>{% endif %}
+                        {{ os_evidence(item) }}
+                        <a class="underline" href="/network/runs/{{ item.run_id }}#endpoint-{{ item.position }}">查看端点与原始观察</a>
+                      </details>
+                    {% endfor %}
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>

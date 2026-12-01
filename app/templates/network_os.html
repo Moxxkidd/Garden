@@ -1,0 +1,30 @@
+{% macro os_evidence(item) %}
+  {% set os = item.os_assessment %}
+  {% set layers = {"host": "宿主机", "container": "容器", "proxy": "代理", "service": "服务运行环境"} %}
+  {% set states = {"consistent": "一致", "conflict": "冲突", "insufficient": "缺少同期同对象证据", "reference": "参考"} %}
+  {% set reasons = {"same_object_24h": "同对象，采集时间相差 24 小时以内（含边界）", "unlinked_object": "对象或层次未关联", "time_unknown": "缺少采集时间", "outside_24h": "历史参考，超出 24 小时", "family_unknown": "缺少明确家族"} %}
+  <h3 class="mt-2 font-semibold">OS 证据 · {{ states[os.status] }}</h3>
+  <div class="mt-2 grid gap-3 sm:grid-cols-2">
+    <div>
+      <p class="font-medium">检测候选 · {{ os.family if os.family != "unknown" else "未知" }}</p>
+      <p>服务运行环境{% if os.subject %} · {{ layers[os.subject.layer] }} · {{ os.subject.object_id }}{% endif %}</p>
+      {% if os.inferred_from_service %}
+        <p>{{ item.service_evidence.service | upper }} 明示家族 {{ item.service_evidence.declared_os_family }}</p>
+      {% elif os.rule_revision %}
+        <p>本次服务证据缺少明确 OS 家族。</p>
+      {% else %}
+        <p>当时未采集 OS 声明。</p>
+      {% endif %}
+      <p class="text-slate-600">运行 #{{ item.run_id }} · 端点 {{ item.position }}{% if os.rule_revision %} · {{ os.rule_revision }}{% endif %}{% if item.service_evidence %} · {{ item.service_evidence.rule_revision }} · {{ item.service_evidence.observed_at.isoformat() }}{% endif %}</p>
+    </div>
+    <div>
+      <p class="font-medium">资产方记录</p>
+      {% for entry in os.comparisons %}
+        {% set r = entry.record %}
+        <p class="break-words">{{ r.source }} · {{ layers[r.layer] }} · {{ r.object_id }} · {{ r.family if r.family != "unknown" else "未知" }}</p>
+        <p>{{ r.observed_at.isoformat() if r.observed_at else "采集时间未知" }} · {{ states[entry.result] }}（{{ reasons[entry.reason] }}）</p>
+      {% else %}<p>本端点尚无导入记录。</p>{% endfor %}
+    </div>
+  </div>
+  <p class="mt-2 text-slate-600">从服务观测推断 {{ os.inferred_from_service }} · 输入已声明 {{ os.declared_sources }} 个来源 · 独立验证 {{ os.independently_verified }}</p>
+{% endmacro %}

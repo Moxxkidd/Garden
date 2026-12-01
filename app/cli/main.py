@@ -34,7 +34,7 @@ def main(
         typer.Option("--version", help="Show the current Garden version.", is_eager=True),
     ] = False,
 ) -> None:
-    if context.invoked_subcommand in {"doctor", "connection-test"} and not show_version:
+    if context.invoked_subcommand in {"doctor", "connection-test", "network"} and not show_version:
         return
     settings = get_settings()
     if show_version:

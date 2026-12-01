@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, ForeignKeyConstraint, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -59,7 +59,28 @@ class NetworkObservation(Base):
     dns_rcode: Mapped[str | None] = mapped_column(String(16))
     os_errno: Mapped[int | None]
     service_evidence: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    os_subject: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    system_records: Mapped[list[NetworkSystemRecord]] = relationship(
+        lazy="raise", order_by="NetworkSystemRecord.id"
+    )
     observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class NetworkSystemRecord(Base):
+    __tablename__ = "network_system_records"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["run_id", "position"], ["network_observations.run_id", "network_observations.position"]
+        ),
+        UniqueConstraint("run_id", "position", "content_sha256", name="uq_network_system_record"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int]
+    position: Mapped[int]
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[dict] = mapped_column(JSON)
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
 class NetworkSource(Base):

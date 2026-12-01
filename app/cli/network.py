@@ -6,6 +6,7 @@ from typing import Annotated
 from urllib.parse import urlencode
 
 import typer
+from pydantic import ValidationError
 
 from app.cli.local_api import LocalApiError, LocalScanApi
 from app.cli.paths import GardenPaths
@@ -14,6 +15,7 @@ from app.cli.web_runtime import WebRuntimeError, WebRuntimeManager
 from app.core.errors import InputValidationError
 from app.core.settings import get_settings
 from app.schemas.network import LOCAL_NAME
+from app.services.network_os import local_system_record
 
 app = typer.Typer(help="主机清单、TCP/UDP 端点观察与 HTTP/SSH 服务证据。", no_args_is_help=True)
 
@@ -73,6 +75,41 @@ def runs():
 def show(run_id: int):
     """查看指定运行及其观察。"""
     _request("GET", f"runs/{run_id}")
+
+
+@app.command("system-record")
+def system_record(environment: str, address: str, object_id: str, layer: str, source: str):
+    """在当前机器导出 system-record-v1 JSON。明确指定 host 或 container。"""
+    try:
+        record = local_system_record(environment, address, object_id, layer, source)
+    except ValidationError as error:
+        handle_cli_error(InputValidationError(error.errors()[0]["msg"]))
+    except InputValidationError as error:
+        handle_cli_error(error)
+    else:
+        typer.echo(record.model_dump_json())
+
+
+@app.command("import-system-record")
+def import_record(
+    run_id: int,
+    position: int,
+    file: Path,
+    same_object: Annotated[
+        bool, typer.Option(help="确认记录与本端点服务属于同一对象和层次。")
+    ] = False,
+):
+    """将资产方 JSON 导入指定运行和端点（position 从 0 开始）。"""
+    try:
+        record = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        handle_cli_error(InputValidationError(f"无法读取系统记录 JSON：{error}"))
+        return
+    _request(
+        "POST",
+        f"runs/{run_id}/endpoints/{position}/system-records",
+        dict(record=record, same_object=same_object),
+    )
 
 
 @app.command()
