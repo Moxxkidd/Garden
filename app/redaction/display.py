@@ -9,6 +9,10 @@ from app.redaction.service import RedactionService
 _service = RedactionService()
 
 
+def redact_display_text(value: str) -> str:
+    return _service.redact_text(value)
+
+
 def redact_secret_ref(secret_ref: str) -> str:
     if secret_ref.startswith("literal://"):
         return "literal://***"

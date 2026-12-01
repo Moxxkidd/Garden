@@ -8,7 +8,11 @@
     "instance_interrupted": "上次实例中断", "runner_failed": "观察器执行失败", "dispatch_failed": "派发失败",
     "batch_deadline": "批次预算耗尽", "target_policy_blocked": "当前地址策略拒绝",
     "unsupported_udp": "尚无已支持的 UDP 证据方式", "legacy_unrecorded": "旧运行未登记逐项证据",
-    "finished": "已处理全部端点"
+    "finished": "已处理全部端点", "unexpected_metadata": "响应结构不符合所选协议",
+    "metadata_empty": "未收到元数据", "metadata_truncated": "元数据不完整",
+    "metadata_limit": "元数据超出读取上限", "metadata_timeout": "等待元数据超时",
+    "metadata_io_error": "读取元数据时套接字出错",
+    "product_unreported": "缺少可展示的产品声明", "version_unreported": "缺少可展示的版本声明"
   } %}
   <div class="flex flex-wrap gap-4 text-sm">
     <a class="underline" href="/network">返回网络扫描</a>
@@ -50,6 +54,29 @@
             {% if item.claimed_at %}<p>领取于 <time>{{ item.claimed_at.isoformat() }}</time></p>{% endif %}
             {% if item.observed_at %}<p>记录于 <time>{{ item.observed_at.isoformat() }}</time></p>{% endif %}
           </div>
+          {% if item.expected_service %}
+            <div class="sm:col-span-2">
+              {% set evidence = item.service_evidence %}
+              <dl class="grid gap-2 sm:grid-cols-2">
+                <div><dt>期望服务</dt><dd>{{ item.expected_service | upper }}</dd></div>
+                <div><dt>服务种类</dt><dd>{{ (evidence.service or "未知") | upper }}</dd></div>
+                <div><dt>协议号</dt><dd>{{ evidence.protocol_version or "未知" }}</dd></div>
+                <div><dt>软件产品</dt><dd class="break-all">{{ evidence.product or "未知" }}</dd></div>
+                <div><dt>自报版本</dt><dd class="break-all">{{ evidence.version or "未知" }}</dd></div>
+              </dl>
+              {% if evidence %}
+                <p class="mt-2">{{ evidence.summary }}{% if evidence.reason != "reported" %} · {{ reasons[evidence.reason] }}{% endif %}</p>
+                <p class="text-slate-600">证据种类 {{ "HTTP 响应头" if evidence.kind == "http_response_headers" else "SSH 服务端标识" }} · 规则 {{ evidence.rule_revision }} · 来源运行 #{{ evidence.source_run_id }}</p>
+              {% elif item.state not in ("pending", "in_progress") %}
+                <p>本次未取得服务证据。</p>
+              {% endif %}
+            </div>
+          {% elif item.observed_at %}
+            <p class="sm:col-span-2">服务证据 · 当时未采集</p>
+          {% endif %}
+          {% if item.protocol == "tcp" %}
+            <a class="underline sm:col-span-2" href="/network?address={{ item.address | urlencode }}&amp;port={{ item.port }}&amp;environment={{ run.preview.environment | urlencode }}&amp;location={{ run.preview.location | urlencode }}">带入此端点新建预览</a>
+          {% endif %}
         </li>
       {% endfor %}
     </ol>

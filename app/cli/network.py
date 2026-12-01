@@ -15,7 +15,7 @@ from app.core.errors import InputValidationError
 from app.core.settings import get_settings
 from app.schemas.network import LOCAL_NAME
 
-app = typer.Typer(help="主机清单、冻结范围与 TCP/UDP 端点观察。", no_args_is_help=True)
+app = typer.Typer(help="主机清单、TCP/UDP 端点观察与 HTTP/SSH 服务证据。", no_args_is_help=True)
 
 
 def _request(method, path, payload=None):
@@ -38,8 +38,9 @@ def preview(
     location: str = LOCAL_NAME,
     protocol: str = "tcp",
     dns_name: str | None = None,
+    service: Annotated[str | None, typer.Option(help="选择 HTTP 或 SSH 服务观察。")] = None,
 ):
-    """预览已获授权的端点。受管 DNS 使用 --protocol udp --dns-name 自有健康记录。"""
+    """预览已获授权的端点。服务观察用 --service http 或 --service ssh。"""
     _request(
         "POST",
         "previews",
@@ -48,6 +49,8 @@ def preview(
             port=port,
             protocol=protocol,
             dns_name=dns_name,
+            purpose="service" if service else "endpoint",
+            expected_service=service,
             environment=environment,
             location=location,
         ),
@@ -168,15 +171,23 @@ def scope_preview(
     dns_name: Annotated[
         str | None, typer.Option(help="所选受管 UDP 端点的自有 DNS 健康记录。")
     ] = None,
+    service: Annotated[str | None, typer.Option(help="对选中的 TCP 端点观察 HTTP 或 SSH。")] = None,
 ):
     """从已确认来源预览选中的端点。"""
     try:
         endpoints = []
-        for protocol, values, name in (("tcp", endpoint, None), ("udp", udp_endpoint, dns_name)):
+        tcp_options = dict(
+            purpose="service" if service else "endpoint",
+            expected_service=service,
+        )
+        for protocol, values, options in (
+            ("tcp", endpoint, tcp_options),
+            ("udp", udp_endpoint, {"dns_name": dns_name}),
+        ):
             for value in values or []:
                 address, port = value.rsplit("=", 1)
                 endpoints.append(
-                    dict(address=address, port=int(port), protocol=protocol, dns_name=name)
+                    dict(address=address, port=int(port), protocol=protocol, **options)
                 )
     except ValueError:
         handle_cli_error(InputValidationError("端点须使用 IP=端口。"))

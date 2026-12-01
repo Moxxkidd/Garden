@@ -37,6 +37,8 @@ UTCTimestamp = Annotated[datetime, AfterValidator(_utc)]
 
 PreviewID = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
 LiteralIP = Annotated[IPvAnyAddress, BeforeValidator(_literal_ip)]
+ExpectedService = Literal["http", "ssh"]
+ObservationPurpose = Literal["endpoint", "service"]
 EndpointPort = Annotated[int, Field(strict=True, ge=1, le=65535)]
 OptionalCIDR = Annotated[IPvAnyNetwork | None, BeforeValidator(lambda value: value or None)]
 TargetInput = Annotated[
@@ -79,11 +81,20 @@ class TransportInput(BaseModel):
     port: EndpointPort
     protocol: Literal["tcp", "udp"] = "tcp"
     dns_name: Annotated[str, AfterValidator(_health_name)] | None = None
+    purpose: ObservationPurpose = "endpoint"
+    expected_service: ExpectedService | None = None
 
     @model_validator(mode="after")
-    def check_dns_transport(self):
+    def check_observation(self):
         if self.dns_name is not None and self.protocol != "udp":
-            raise ValueError("自有 DNS 健康记录须选择 UDP。")
+            raise PydanticCustomError("dns_transport", "自有 DNS 健康记录须选择 UDP。")
+        if self.purpose == "service":
+            if self.protocol != "tcp" or self.expected_service is None:
+                raise PydanticCustomError(
+                    "service_transport", "服务观察须为 TCP，并选择 HTTP 或 SSH。"
+                )
+        elif self.expected_service is not None:
+            raise PydanticCustomError("service_purpose", "填写期望协议时须选择服务观察。")
         return self
 
 
@@ -113,6 +124,8 @@ class NetworkEndpointView(BaseModel):
     port: int
     protocol: Literal["tcp", "udp"] = "tcp"
     dns_name: str | None = None
+    purpose: ObservationPurpose = "endpoint"
+    expected_service: ExpectedService | None = None
 
 
 class NetworkSkippedEndpoint(NetworkEndpointView):
@@ -180,6 +193,20 @@ class NetworkStartView(BaseModel):
     id: int
 
 
+class NetworkServiceEvidence(BaseModel):
+    source_run_id: int
+    observed_at: UTCTimestamp
+    kind: Literal["http_response_headers", "ssh_identification"]
+    rule_revision: str
+    reason: str
+    summary: str
+    service: ExpectedService | None
+    protocol_version: str | None
+    product: str | None
+    version: str | None
+    http_status: int | None
+
+
 class NetworkEndpointResult(NetworkEndpointView):
     run_id: int
     location: str
@@ -192,6 +219,7 @@ class NetworkEndpointResult(NetworkEndpointView):
     datagrams_received: int | None = None
     dns_rcode: str | None = None
     os_errno: int | None = None
+    service_evidence: NetworkServiceEvidence | None = None
 
     @computed_field
     @property

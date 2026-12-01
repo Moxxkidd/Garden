@@ -91,6 +91,13 @@
           <label class="block text-sm">勾选地址的 TCP 端口（逗号分隔）
             <input name="ports" class="mt-1 block w-full border border-slate-300 px-3 py-2" placeholder="22,443" />
           </label>
+          <label class="block text-sm">所选 TCP 端点的服务观察
+            <select name="expected_service" class="mt-1 block w-full border border-slate-300 px-3 py-2">
+              <option value="">仅观察 TCP 端点</option>
+              <option value="http">HTTP 响应</option>
+              <option value="ssh">SSH 服务端标识</option>
+            </select>
+          </label>
           <label class="block text-sm">勾选地址的 UDP 端口（逗号分隔）
             <input name="udp_ports" class="mt-1 block w-full border border-slate-300 px-3 py-2" placeholder="53" />
           </label>

@@ -106,8 +106,17 @@ def _render_page(request, *, values=None, error=None, status_code=200):
 
 
 @router.get("/network", response_class=HTMLResponse, include_in_schema=False)
-def network_page(request: Request):
-    return _render_page(request)
+def network_page(
+    request: Request,
+    address: str = "",
+    port: int | None = None,
+    environment: str = LOCAL_NAME,
+    location: str = LOCAL_NAME,
+):
+    return _render_page(
+        request,
+        values=dict(address=address, port=port or "", environment=environment, location=location),
+    )
 
 
 @router.post("/network/previews", include_in_schema=False)
@@ -117,9 +126,17 @@ def preview_page(
     port: Annotated[int, Form()],
     environment: Annotated[str, Form()] = LOCAL_NAME,
     location: Annotated[str, Form()] = LOCAL_NAME,
+    expected_service: Annotated[str | None, Form()] = None,
 ):
     check_origin(request)
-    values = dict(address=address, port=port, environment=environment, location=location)
+    values = dict(
+        address=address,
+        port=port,
+        environment=environment,
+        location=location,
+        purpose="service" if expected_service else "endpoint",
+        expected_service=expected_service or None,
+    )
     try:
         preview = request.app.state.network_scan.preview(NetworkPreviewRequest(**values))
     except ValidationError as error:
@@ -241,6 +258,7 @@ def scope_preview_page(
     location: Annotated[str, Form()],
     ports: Annotated[str, Form()] = "",
     udp_ports: Annotated[str, Form()] = "",
+    expected_service: Annotated[str | None, Form()] = None,
     dns_name: Annotated[str | None, Form()] = None,
     addresses: Annotated[list[str] | None, Form()] = None,
     cidr: Annotated[str | None, Form()] = None,
@@ -249,9 +267,16 @@ def scope_preview_page(
     check_origin(request)
     query = NetworkHostQuery(environment=environment)
     try:
+        tcp_options = dict(
+            purpose="service" if expected_service else "endpoint",
+            expected_service=expected_service or None,
+        )
         selection = [
-            {"port": int(port), "protocol": transport, "dns_name": name}
-            for transport, numbers, name in (("tcp", ports, None), ("udp", udp_ports, dns_name))
+            {"port": int(port), "protocol": transport, **options}
+            for transport, numbers, options in (
+                ("tcp", ports, tcp_options),
+                ("udp", udp_ports, {"dns_name": dns_name}),
+            )
             if numbers.strip()
             for port in numbers.split(",")
         ]

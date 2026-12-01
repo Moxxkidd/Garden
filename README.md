@@ -16,8 +16,8 @@ Garden 支持从一个 HTTP(S) URL 开始，也支持为项目绑定多个入口
 
 | 项目 | 已核实状态 |
 | --- | --- |
-| 源码版本 | **2.4.0**，新增[TCP/UDP 端点观察与批次生命周期](docs/versions/v3.0/v2.4.0.md) |
-| 数据结构 | SQLite，迁移 head **0019**，按冻结顺序保存端点领取与观察 |
+| 源码版本 | **2.5.0**，新增[HTTP 与 SSH 服务证据](docs/versions/v3.0/v2.5.0.md) |
+| 数据结构 | SQLite，迁移 head **0020**，在端点观察中保存服务证据 |
 | 核心运行环境 | Python **≥3.10**；最终 CI 验证 Linux Python 3.10 / 3.12 |
 | 11 月 14 日候选 | `8146a43`；两版各 **993 passed**，CLI smoke / Docker build 通过 |
 | 11 月 19 日排查 | 数据目录、安装备份、恢复、清理及部署复测见[实施记录](docs/versions/v2.0.0.md#2026-11-19-发布候选排查) |
@@ -107,7 +107,18 @@ garden network start PREVIEW_ID
 garden network cancel RUN_ID
 ```
 
-CLI 复用受管 Garden 实例。Web、CLI 与 API 共用来源、范围和运行结果。接口字段及本版验收见[版本说明](docs/versions/v3.0/v2.4.0.md)。
+CLI 复用受管 Garden 实例。Web、CLI 与 API 共用来源、范围和运行结果。接口字段及本版验收见[版本说明](docs/versions/v3.0/v2.5.0.md)。
+
+### 观察 HTTP 与 SSH 服务证据
+
+在「网络扫描」选填期望服务，或从旧 TCP 端点结果带入地址新建预览。确认后发起一次新的观察。HTTP 读取普通 HTTP/1.x 响应头，SSH 读取服务端标识。详情分别展示期望服务、观察到的协议、协议号、软件产品和自报版本。
+
+~~~bash
+garden network preview 127.0.0.1 8080 --service http
+garden network preview 127.0.0.1 2222 --service ssh
+garden network start PREVIEW_ID
+garden network show RUN_ID
+~~~
 
 ### 源码开发与 Docker
 

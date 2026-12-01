@@ -1,6 +1,6 @@
 {
   "name": "garden-desktop",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "scripts": { "tauri": "tauri" },
   "devDependencies": { "@tauri-apps/cli": "2.12.4" }

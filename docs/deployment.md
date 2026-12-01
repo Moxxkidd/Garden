@@ -2,7 +2,7 @@
 
 ## 当前状态与部署入口
 
-当前源码 **2.4.0**、SQLite 迁移 head **0019**，核心 Python **≥3.10**。v2.0 最终候选已完成真实旧库升级、完整旅程及 wheel/sdist/macOS 本地包验证；正式 tag、Release 与软件包发行尚未执行。[最终验收](quality/v2.0.0-acceptance-2026-11-14.md) · [操作和升级](release-v2.md)
+当前源码 **2.5.0**、SQLite 迁移 head **0020**，核心 Python **≥3.10**。v2.0 最终候选已完成真实旧库升级、完整旅程及 wheel/sdist/macOS 本地包验证；正式 tag、Release 与软件包发行尚未执行。[最终验收](quality/v2.0.0-acceptance-2026-11-14.md) · [操作和升级](release-v2.md)
 
 - 日常使用：下方用户级 CLI，自动启动或复用本机服务；安装会备份升级所选数据目录，更新前先核对目录并停止原实例。
 - 开发或服务器：源码 / Docker 部署；容器内回环地址指向容器自身。

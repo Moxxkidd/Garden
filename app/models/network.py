@@ -58,6 +58,7 @@ class NetworkObservation(Base):
     datagrams_received: Mapped[int | None]
     dns_rcode: Mapped[str | None] = mapped_column(String(16))
     os_errno: Mapped[int | None]
+    service_evidence: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

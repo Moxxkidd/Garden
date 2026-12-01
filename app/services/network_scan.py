@@ -1,6 +1,7 @@
 """Freeze selected endpoints and execute one ordered observation per eligible item."""
 
 import socket
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from ipaddress import IPv4Address, IPv6Address, ip_address
 from threading import Event
@@ -43,6 +44,7 @@ from app.schemas.network import (
     NetworkStartView,
 )
 from app.services.collection_executor import executor_operation, submission_operation
+from app.services.network_service_evidence import ServiceObservation, observe_service
 from app.services.network_sources import NetworkSources, in_cidr
 from app.services.scan_application import ScanDispatcher
 from app.services.scan_network import TargetNetworkPolicy
@@ -54,11 +56,17 @@ MAX_ADDRESSES = 32
 MAX_ENDPOINTS = 128
 
 
-def _connect_tcp(address: IPv4Address | IPv6Address, port: int, timeout_seconds: float) -> None:
+def _connect_tcp(
+    address: IPv4Address | IPv6Address,
+    port: int,
+    timeout_seconds: float,
+    observe: Callable[[socket.socket], ServiceObservation] | None = None,
+) -> ServiceObservation | None:
     family = socket.AF_INET if address.version == 4 else socket.AF_INET6
     with socket.socket(family, socket.SOCK_STREAM) as connection:
         connection.settimeout(timeout_seconds)
         connection.connect((str(address), port))
+        return observe(connection) if observe is not None else None
 
 
 @dataclass
@@ -69,6 +77,7 @@ class EndpointEvidence:
     datagrams_received: int | None = None
     dns_rcode: str | None = None
     os_errno: int | None = None
+    service_evidence: ServiceObservation | None = None
 
 
 def _remaining(deadline: float) -> float:
@@ -83,7 +92,17 @@ def _observe(endpoint: NetworkEndpointView, deadline: float) -> EndpointEvidence
     address = ip_address(endpoint.address)
     try:
         if endpoint.protocol == "tcp":
-            _connect_tcp(address, endpoint.port, _remaining(deadline))
+            if endpoint.purpose == "service":
+                result.service_evidence = _connect_tcp(
+                    address,
+                    endpoint.port,
+                    _remaining(deadline),
+                    lambda connection: observe_service(
+                        connection, endpoint, lambda: _remaining(deadline)
+                    ),
+                )
+            else:
+                _connect_tcp(address, endpoint.port, _remaining(deadline))
             result.state, result.reason = "open", "connected"
         else:
             result.datagrams_sent = result.datagrams_received = 0
@@ -160,6 +179,10 @@ def _run_view(run: NetworkRun, remaining: float | None) -> NetworkRunView:
                     "os_errno",
                 )
             }
+            if row.service_evidence is not None:
+                evidence["service_evidence"] = dict(
+                    row.service_evidence, source_run_id=run.id, observed_at=row.observed_at
+                )
         items.append(
             NetworkEndpointResult(
                 **endpoint.model_dump(), run_id=run.id, location=plan.location, **evidence
@@ -212,6 +235,8 @@ class NetworkScanService:
                         port=request.port,
                         protocol=request.protocol,
                         dns_name=request.dns_name,
+                        purpose=request.purpose,
+                        expected_service=request.expected_service,
                     )
                     for entry in source.entries
                 ],
@@ -240,6 +265,8 @@ class NetworkScanService:
                 port=port,
                 protocol=endpoint.protocol,
                 dns_name=endpoint.dns_name,
+                purpose=endpoint.purpose,
+                expected_service=endpoint.expected_service,
             )
             key = (normalized, endpoint.protocol, port)
             if not in_cidr(address, request.cidr):
@@ -249,6 +276,8 @@ class NetworkScanService:
             elif key in selected:
                 if selected[key].dns_name != item.dns_name:
                     raise InputValidationError("同一 UDP 端点请选择一条自有健康记录。")
+                if selected[key].expected_service != item.expected_service:
+                    raise InputValidationError("同一 TCP 端点请选择一种观察方式。")
                 reason = "duplicate"
             elif not self.policy.address_allowed(address):
                 reason = "policy_blocked"
@@ -450,8 +479,14 @@ class NetworkScanService:
             observed_at = utc_now()
             with executor_operation(self.settings.database_url), session_scope() as session:
                 run = session.get(NetworkRun, run_id)
-                if run.reason and evidence.state == "unknown":
-                    evidence.reason = run.reason
+                if run.reason:
+                    if evidence.state == "unknown":
+                        evidence.reason = run.reason
+                    if (
+                        evidence.service_evidence
+                        and evidence.service_evidence.reason == "metadata_timeout"
+                    ):
+                        evidence.service_evidence.reason = run.reason
                 session.execute(
                     update(NetworkObservation)
                     .where(
