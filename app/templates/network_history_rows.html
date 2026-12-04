@@ -1,0 +1,66 @@
+{% set states = {"changed":"变化","unchanged":"一致","first_observed":"首次观察","incomparable":"不可比"} %}
+{% set fields = {"endpoint":"端点状态","service":"服务种类","protocol_version":"协议号","product":"软件产品","version":"自报版本","os_family":"OS 家族"} %}
+{% set reasons = {"comparable":"同范围有效证据","first_observed":"前轮未选，后轮取得证据","location_changed":"观察位置变化","environment_changed":"环境变化","dns_question_changed":"DNS 查询对象变化","before_not_selected":"前轮未选","after_not_selected":"后轮未选","before_cancelled":"前轮取消","after_cancelled":"后轮取消","before_silent":"前轮静默","after_silent":"后轮静默","before_unknown":"前轮结果未知","after_unknown":"后轮结果未知","before_not_checked":"前轮未执行","after_not_checked":"后轮未执行","service_rule_changed":"服务规则修订变化","os_rule_changed":"OS 规则修订变化","service_evidence_missing":"缺少可归属服务证据","os_evidence_missing":"缺少明确 OS 候选","os_source_changed":"OS 声明来源变化","object_unconfirmed":"缺少同对象确认","service_kind_changed":"服务种类变化","field_evidence_missing":"缺少字段声明"} %}
+{% macro observation(item, live=false) %}
+  {% if item %}
+    <p>{% if live and item.href %}<a class="underline" href="{{ item.href }}" hx-boost="false">观察 {{ item.observation_id }}</a>{% elif item.observation_id %}观察 {{ item.observation_id }}{% else %}运行 #{{ item.run_id }} · 已选端点{% endif %}</p>
+    <p>{{ item.state }}{% if item.reason %} · {{ item.reason }}{% endif %}{% if item.observed_at %} · <time>{{ item.observed_at }}</time>{% endif %}</p>
+    {% if item.service_evidence %}{% set evidence = item.service_evidence %}
+      <p>{{ evidence.service or "服务未知" }} · {{ evidence.protocol_version or "协议号未知" }} · {{ evidence.product or "产品未知" }} · {{ evidence.version or "版本未知" }}</p>
+      <p>{{ evidence.rule_revision }}{% if evidence.http_status %} · HTTP {{ evidence.http_status }}{% endif %}</p>
+    {% endif %}
+    {% set os = item.os_assessment %}
+    {% if os.rule_revision %}<p>OS {{ os.family }} · {{ os.rule_revision }}{% if os.subject %} · {{ os.subject.layer }} {{ os.subject.object_id }}{% endif %}</p>{% endif %}
+    {% if os.comparisons %}
+      <details><summary>系统记录（{{ os.comparisons | length }}）</summary>
+      {% for entry in os.comparisons %}<p>{{ entry.record.source }} · {{ entry.record.layer }} {{ entry.record.object_id }} · {{ entry.record.family }} · {{ entry.record.observed_at or '时间未知' }} · {{ entry.result }}</p>{% endfor %}
+      </details>
+    {% endif %}
+    {% for entry in item.provenance %}<p>{{ entry.source }}{% if entry.alias %} · {{ entry.alias }}{% endif %} · {{ entry.observed_at or '来源时间未知' }}</p>{% endfor %}
+    {% for link in item.web_links %}
+      <p>{% if live %}<a class="underline" href="{{ link.href }}" hx-boost="false">{{ link.name }} · {{ link.entry_origin }}</a>{% else %}{{ link.entry }} · {{ link.origin }}{% endif %} · <time>{{ link.linked_at }}</time></p>
+    {% endfor %}
+  {% else %}
+    <p>范围无此端点</p>
+  {% endif %}
+{% endmacro %}
+{% macro comparison_counts(result) %}
+  {% set c = result.counts.endpoint %}
+  <p>端点变化 {{ c.changed }} · 一致 {{ c.unchanged }} · 首次观察 {{ c.first_observed }} · 不可比 {{ c.incomparable }}</p>
+{% endmacro %}
+{% macro comparison_rows(rows, live=false) %}
+  <div class="overflow-x-auto report-table">
+    <table class="w-full text-left text-sm">
+      <thead><tr><th scope="col">端点</th><th scope="col">前轮证据</th><th scope="col">后轮证据</th><th scope="col">比较结果</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr data-network-row class="border-t border-slate-200 align-top">
+            <th scope="row" class="break-all p-2 font-mono">{{ row.address }} · {{ row.protocol | upper }} {{ row.port }}{% if row.aliases_changed %}<p>来源别名变化</p>{% endif %}</th>
+            <td class="break-words p-2">{{ observation(row.before, live) }}</td>
+            <td class="break-words p-2">{{ observation(row.after, live) }}</td>
+            <td class="break-words p-2">
+              {% for field, result in row.fields.items() %}
+                {% if loop.first or row.before and row.before.service_evidence or row.after and row.after.service_evidence %}
+                  <p>{{ fields[field] }} · {{ states[result.status] }} · {{ reasons[result.reason] }}</p>
+                {% endif %}
+              {% endfor %}
+            </td>
+          </tr>
+        {% else %}<tr><td colspan="4">当前页无记录。</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+{% macro run_metadata(run, live=false) %}
+  <p>{% if live %}<a class="underline" href="/network/runs/{{ run.run_id }}">运行 #{{ run.run_id }}</a>{% else %}运行 #{{ run.run_id }}{% endif %} · {{ run.environment }} · {{ run.location }} · {{ run.status }}</p>
+  <p>实际地址 {{ run.scope.address_count }}{% if run.scope.cidr %} · {{ run.scope.cidr }}{% endif %} · 计划 {{ run.coverage.planned }} · 已尝试 {{ run.coverage.attempted }} · 有效 {{ run.coverage.valid }} · 未知 {{ run.coverage.unknown }} · 未执行 {{ run.coverage.not_checked }}</p>
+{% endmacro %}
+{% macro report_controls(run_id, after_run_id=none) %}
+  <form action="/api/network/reports" method="get" hx-boost="false" class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+    <input type="hidden" name="run_id" value="{{ run_id }}">
+    {% if after_run_id %}<input type="hidden" name="after_run_id" value="{{ after_run_id }}">{% endif %}
+    <label>文件格式 <select name="format"><option>json</option><option>csv</option><option>html</option></select></label>
+    <label><input type="checkbox" name="exact_addresses" value="true"> 包含精确地址（内部清单）</label>
+    <button class="rounded border border-slate-300 px-3 py-2" type="submit">下载完整报告</button>
+  </form>
+{% endmacro %}

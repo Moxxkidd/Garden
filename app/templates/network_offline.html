@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Garden 网络盘点报告</title>
+<style>
+body {margin:auto; max-width:72rem; padding:1rem; color:#172b24; font: .95rem/1.55 system-ui,sans-serif}
+h1 {color:#216d50} p {margin:.3rem 0; overflow-wrap:anywhere} section {margin:1rem 0}
+.report-table {overflow:auto} table {width:100%; border-collapse:collapse; min-width:36rem}
+th,td {padding:.6rem; border:1px solid #cbd7cf; vertical-align:top; text-align:left; overflow-wrap:anywhere}
+thead {background:#e9f1ec} .ref {overflow-wrap:anywhere} summary {cursor:pointer}
+</style></head><body>
+{% from "network_history_rows.html" import comparison_counts, comparison_rows, observation, run_metadata %}
+<h1>Garden 网络盘点报告</h1>
+<p class="ref">{{ document.schema_version }} · {{ "内部清单" if document.privacy == "internal" else "分享报告" }} · {{ document.count }} 条 · {{ document.snapshot_id }}</p>
+{% for run in document.runs %}<section>{{ run_metadata(run) }}</section>{% endfor %}
+{% if document.source_revisions %}<p>证据规则 {{ document.source_revisions | join(' · ') }}</p>{% endif %}
+{% for line in document.limitations %}<p>{{ line }}</p>{% endfor %}
+{% if document.dataset == "comparisons" %}
+  <h2>两轮比较 · {{ document.comparison_id }}</h2>
+  {{ comparison_counts(document) }}
+  {{ comparison_rows(rows) }}
+{% else %}
+  <h2>端点观察</h2>
+  {% for row in rows %}
+    <section data-network-row>
+      <h3>{{ row.address }} · {{ row.protocol | upper }} {{ row.port }}</h3>
+      {{ observation(row) }}
+    </section>
+  {% endfor %}
+{% endif %}
+</body></html>

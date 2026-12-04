@@ -84,6 +84,18 @@ class LocalScanApi:
         path: str,
         payload: dict[str, object] | None = None,
     ):
+        data = self.request_bytes(method, path, payload)
+        try:
+            return json.loads(data)
+        except ValueError as error:
+            raise LocalApiError(f"无法连接本机 Garden Web UI：{error}") from error
+
+    def request_bytes(
+        self,
+        method: str,
+        path: str,
+        payload: dict[str, object] | None = None,
+    ) -> bytes:
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         headers = {"content-type": "application/json"} if data else {}
         if self.session_token:
@@ -96,7 +108,7 @@ class LocalScanApi:
         )
         try:
             with urlopen(request, timeout=120 if path == "/_garden/quiesce" else 5) as response:  # noqa: S310 - loopback URL only
-                return json.loads(response.read())
+                return response.read()
         except HTTPError as error:
             detail = error.read().decode("utf-8", errors="replace")
             raise LocalApiError(f"本机 Garden Web UI 返回 HTTP {error.code}: {detail}") from error

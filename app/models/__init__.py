@@ -69,6 +69,7 @@ from app.models.network import (  # noqa: F401
     NetworkPreview,
     NetworkRun,
     NetworkSource,
+    NetworkWebLink,
 )
 from app.models.project import Project, ProjectEntry, ProjectRun  # noqa: F401
 from app.models.project_asset import (  # noqa: F401

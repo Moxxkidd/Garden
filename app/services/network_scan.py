@@ -146,7 +146,20 @@ class ActiveBatch:
     finished: Event = field(default_factory=Event)
 
 
-def _run_view(run: NetworkRun, remaining: float | None) -> NetworkRunView:
+def read_run(session, run_id: int) -> NetworkRun:
+    run = session.get(
+        NetworkRun,
+        run_id,
+        options=[
+            joinedload(NetworkRun.observations).selectinload(NetworkObservation.system_records)
+        ],
+    )
+    if run is None:
+        raise ResourceNotFoundError(f"网络扫描运行 {run_id} 不存在。")
+    return run
+
+
+def run_view(run: NetworkRun, remaining: float | None) -> NetworkRunView:
     plan = NetworkPreviewView.model_validate(run.preview)
     stored = {row.position: row for row in run.observations}
     terminal = run.status not in ACTIVE_NETWORK_RUN_STATUSES
@@ -379,22 +392,12 @@ class NetworkScanService:
         )
         with session_scope() as session:
             rows = session.scalars(query.order_by(NetworkRun.id.desc()).limit(limit)).unique()
-            return [_run_view(row, self._budget_left(row)) for row in rows]
+            return [run_view(row, self._budget_left(row)) for row in rows]
 
     def show(self, run_id: int) -> NetworkRunView:
         with session_scope() as session:
-            run = session.get(
-                NetworkRun,
-                run_id,
-                options=[
-                    joinedload(NetworkRun.observations).selectinload(
-                        NetworkObservation.system_records
-                    )
-                ],
-            )
-            if run is None:
-                raise ResourceNotFoundError(f"网络扫描运行 {run_id} 不存在。")
-            return _run_view(run, self._budget_left(run))
+            run = read_run(session, run_id)
+            return run_view(run, self._budget_left(run))
 
     def cancel(self, run_id: int) -> NetworkRunView:
         with executor_operation(self.settings.database_url), session_scope() as session:

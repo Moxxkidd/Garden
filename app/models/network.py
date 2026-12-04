@@ -83,6 +83,21 @@ class NetworkSystemRecord(Base):
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+class NetworkWebLink(Base):
+    __tablename__ = "network_web_links"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["run_id", "position"], ["network_observations.run_id", "network_observations.position"]
+        ),
+    )
+
+    run_id: Mapped[int] = mapped_column(primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)
+    entry_id: Mapped[int] = mapped_column(ForeignKey("project_entries.id"), primary_key=True)
+    entry_origin: Mapped[str] = mapped_column(String(500))
+    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class NetworkSource(Base):
     __tablename__ = "network_sources"
     __table_args__ = (

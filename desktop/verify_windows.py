@@ -219,7 +219,7 @@ def main():
         with closing(sqlite3.connect(database)) as connection:
             assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
             assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-                "0021",
+                "0022",
             )
         original = hashlib.sha256(database.read_bytes()).hexdigest()
         install(package, installed)

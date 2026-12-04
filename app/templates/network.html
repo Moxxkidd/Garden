@@ -4,6 +4,11 @@
     <h1 class="text-2xl font-semibold">网络扫描</h1>
     <a class="text-sm font-medium underline" href="/network/hosts">主机清单与范围预览</a>
   </div>
+  <form class="mb-6 flex flex-wrap items-center gap-3 text-sm" action="/network/comparisons" method="get" hx-boost="false">
+    <label>前轮 ID <input class="w-24 rounded border border-slate-300 p-2" type="number" min="1" name="before_run_id" required></label>
+    <label>后轮 ID <input class="w-24 rounded border border-slate-300 p-2" type="number" min="1" name="after_run_id" required></label>
+    <button class="rounded border border-slate-300 px-3 py-2" type="submit">比较运行</button>
+  </form>
   <div class="grid gap-6 lg:grid-cols-2">
     <section class="rounded-xl border border-black/10 bg-white p-6">
       <h2 class="text-lg font-semibold">预览 TCP 端点</h2>

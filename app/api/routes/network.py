@@ -5,12 +5,14 @@ from typing import Annotated, Literal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import TypeAdapter, ValidationError
 
 from app.api.routes.identities import check_origin
 from app.core.errors import ConflictError, GardenError, InputValidationError, ResourceNotFoundError
+from app.db.bootstrap import session_scope
+from app.models.network import NetworkRun
 from app.schemas.network import (
     LOCAL_NAME,
     Label,
@@ -28,12 +30,88 @@ from app.schemas.network import (
     SystemRecord,
     SystemRecordImport,
 )
+from app.services.network_history import comparison_page
 from app.services.network_os import import_system_record
+from app.services.network_report import MEDIA_TYPES, ReportFormat, render_report
 from app.services.network_sources import neighbors_supported
+from app.services.network_web_links import entry_choices, run_links, set_link
 
 router = APIRouter(tags=["network"])
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[2] / "templates"))
 source_input = TypeAdapter(NetworkSourceInput)
+RunID = Annotated[int, Query(gt=0)]
+Page = Annotated[int, Query(ge=1)]
+PageSize = Annotated[int, Query(ge=1, le=100)]
+WebLinkPath = "/api/network/runs/{run_id}/endpoints/{position}/web-links/{entry_id}"
+
+
+@router.get("/api/network/comparisons")
+def comparisons_api(
+    before_run_id: RunID, after_run_id: RunID, page: Page = 1, page_size: PageSize = 20
+):
+    return comparison_page(before_run_id, after_run_id, page, page_size)
+
+
+@router.get("/api/network/reports")
+def report_api(
+    run_id: RunID,
+    after_run_id: Annotated[int | None, Query(gt=0)] = None,
+    format: ReportFormat = "json",
+    exact_addresses: bool = False,
+):
+    content, snapshot_id = render_report(run_id, after_run_id, format, exact_addresses)
+    filename = f"network-report-{snapshot_id[:12]}.{format}"
+    return Response(
+        content,
+        media_type=MEDIA_TYPES[format],
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+            "X-Network-Snapshot": snapshot_id,
+        },
+    )
+
+
+@router.get("/network/comparisons", response_class=HTMLResponse, include_in_schema=False)
+def comparisons_page(
+    request: Request,
+    before_run_id: RunID,
+    after_run_id: RunID,
+    page: Page = 1,
+    page_size: PageSize = 20,
+):
+    result = comparison_page(before_run_id, after_run_id, page, page_size)
+    return templates.TemplateResponse(
+        request=request,
+        name="network_comparison.html",
+        context={
+            "page_title": "网络运行比较",
+            "result": result,
+            "query": urlencode(
+                dict(before_run_id=before_run_id, after_run_id=after_run_id, page_size=page_size)
+            ),
+        },
+    )
+
+
+@router.get("/api/network/runs/{run_id}/web-links")
+def web_links_api(run_id: int):
+    with session_scope() as session:
+        if session.get(NetworkRun, run_id) is None:
+            raise ResourceNotFoundError("所选网络运行不存在。")
+        return run_links(session, run_id)
+
+
+@router.put(WebLinkPath)
+def link_web_entry(request: Request, run_id: int, position: int, entry_id: int):
+    check_origin(request)
+    return set_link(run_id, position, entry_id, linked=True)
+
+
+@router.delete(WebLinkPath)
+def unlink_web_entry(request: Request, run_id: int, position: int, entry_id: int):
+    check_origin(request)
+    return set_link(run_id, position, entry_id, linked=False)
 
 
 @router.post("/api/network/previews", status_code=201)
@@ -194,10 +272,19 @@ def show_page(request: Request, run_id: int):
 
 def _render_run(request, run_id, *, error=None, status_code=200):
     run = request.app.state.network_scan.show(run_id)
+    with session_scope() as session:
+        entries = entry_choices(session) if any(item.observed_at for item in run.endpoints) else []
+        links = run_links(session, run_id)
     return templates.TemplateResponse(
         request=request,
         name="network_run.html",
-        context={"page_title": f"网络运行 #{run.id}", "run": run, "error": error},
+        context={
+            "page_title": f"网络运行 #{run.id}",
+            "run": run,
+            "error": error,
+            "web_entries": entries,
+            "web_links": links,
+        },
         status_code=status_code,
     )
 
@@ -222,6 +309,19 @@ def system_record_page(
         return _render_run(request, run_id, error=str(error), status_code=409)
     except InputValidationError as error:
         return _render_run(request, run_id, error=str(error), status_code=400)
+    return RedirectResponse(f"/network/runs/{run_id}#endpoint-{position}", status_code=303)
+
+
+@router.post("/network/runs/{run_id}/endpoints/{position}/web-links", include_in_schema=False)
+def web_link_page(
+    request: Request,
+    run_id: int,
+    position: int,
+    entry_id: Annotated[int, Form()],
+    action: Annotated[Literal["add", "remove"], Form()],
+):
+    check_origin(request)
+    set_link(run_id, position, entry_id, linked=action == "add")
     return RedirectResponse(f"/network/runs/{run_id}#endpoint-{position}", status_code=303)
 
 

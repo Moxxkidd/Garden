@@ -20,14 +20,18 @@ from app.services.network_os import local_system_record
 app = typer.Typer(help="主机清单、TCP/UDP 端点观察与 HTTP/SSH 服务证据。", no_args_is_help=True)
 
 
-def _request(method, path, payload=None):
+def _request(method, path, payload=None, *, raw=False):
     try:
         runtime = WebRuntimeManager(
             paths=GardenPaths.from_environment(), default_port=get_settings().api_port
         ).ensure()
         api = LocalScanApi(runtime.base_url, session_token=runtime.session_token)
-        result = api._request_json(method, f"/api/network/{path}", payload)
-        typer.echo(json.dumps(result, ensure_ascii=False))
+        url = f"/api/network/{path}"
+        if raw:
+            typer.echo(api.request_bytes(method, url), nl=False)
+        else:
+            result = api._request_json(method, url, payload)
+            typer.echo(json.dumps(result, ensure_ascii=False))
     except (LocalApiError, WebRuntimeError) as error:
         handle_cli_error(error)
 
@@ -75,6 +79,42 @@ def runs():
 def show(run_id: int):
     """查看指定运行及其观察。"""
     _request("GET", f"runs/{run_id}")
+
+
+@app.command()
+def compare(
+    before_run_id: int,
+    after_run_id: int,
+    page: int = 1,
+    page_size: int = 20,
+):
+    """比较两个明确运行 ID 的已保存观察。"""
+    _request(
+        "GET",
+        "comparisons?"
+        + urlencode(
+            dict(
+                before_run_id=before_run_id,
+                after_run_id=after_run_id,
+                page=page,
+                page_size=page_size,
+            )
+        ),
+    )
+
+
+@app.command("export")
+def export_report(
+    run_id: int,
+    after_run_id: int | None = None,
+    format: Annotated[str, typer.Option(help="选择 json、csv 或 html。")] = "json",
+    exact_addresses: Annotated[bool, typer.Option(help="生成含精确地址的内部清单。")] = False,
+):
+    """输出完整的 network-report-v1，默认使用分享代称。"""
+    params = dict(run_id=run_id, format=format, exact_addresses=str(exact_addresses).lower())
+    if after_run_id is not None:
+        params["after_run_id"] = after_run_id
+    _request("GET", "reports?" + urlencode(params), raw=True)
 
 
 @app.command("system-record")

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "network_history_rows.html" import comparison_counts, comparison_rows, run_metadata, report_controls %}
+{% block content %}
+  <a class="text-sm underline" href="/network">返回网络扫描</a>
+  <h1 class="my-4 text-2xl font-semibold">网络运行比较</h1>
+  <section class="space-y-2 rounded-xl border border-black/10 bg-white p-4">
+    {% for run in result.runs %}{{ run_metadata(run, true) }}{% endfor %}
+    {{ comparison_counts(result) }}
+    {% for line in result.limitations %}<p class="text-sm text-slate-600">{{ line }}</p>{% endfor %}
+    {{ report_controls(result.runs[0].run_id, result.runs[1].run_id) }}
+  </section>
+  <section class="mt-4 rounded-xl border border-black/10 bg-white p-4">
+    <nav class="mb-4 flex flex-wrap gap-4 text-sm" aria-label="比较分页">
+      {% if result.page > 1 %}<a class="underline" href="?{{ query }}&amp;page={{ result.page - 1 }}" hx-boost="false">上一页</a>{% endif %}
+      <span>第 {{ result.page }} 页 · 共 {{ result.total }} 条</span>
+      {% if result.page * result.page_size < result.total %}<a class="underline" href="?{{ query }}&amp;page={{ result.page + 1 }}" hx-boost="false">下一页</a>{% endif %}
+    </nav>
+    {{ comparison_rows(result.rows, true) }}
+  </section>
+{% endblock %}
