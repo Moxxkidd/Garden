@@ -536,12 +536,10 @@ fn main() {
                 .text("licenses", "第三方许可证");
             #[cfg(target_os = "macos")]
             let garden_menu = garden_menu.text("update", "检查更新…");
-            let garden_menu = garden_menu
-                .separator()
-                .item(&quit)
-                .build()?;
+            let garden_menu = garden_menu.separator().item(&quit).build()?;
             let workbench_menu = tauri::menu::SubmenuBuilder::new(app, "工作台")
                 .text("scan", "新建扫描")
+                .text("network", "网络扫描")
                 .text("projects", "项目")
                 .text("exports", "导出与报告")
                 .text("browser", "在浏览器打开")
@@ -595,10 +593,11 @@ fn main() {
                     let _ = app.opener().open_url(active.browser_url, None::<&str>);
                 }
             }
-            id @ ("scan" | "projects" | "exports") => {
+            id @ ("scan" | "network" | "projects" | "exports") => {
                 if let (Some(w), Ok(active)) = (app.get_webview_window("main"), runtime(app)) {
                     let path = match id {
                         "scan" => "/",
+                        "network" => "/network",
                         "projects" => "/projects",
                         _ => "/reports",
                     };

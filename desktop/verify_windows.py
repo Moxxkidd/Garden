@@ -17,8 +17,12 @@ from urllib.request import urlopen
 
 import win32con
 import win32gui
+import win32gui_struct
 import win32process
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
+
+from scripts.network_baseline import write_json
+from scripts.network_candidate import ADDRESS, ENVIRONMENT, connect, inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -109,6 +113,106 @@ def connect_workbench(session, setup, state):
         "the connected workbench",
     )
     page.get_by_role("heading", name="创建资产扫描").wait_for(timeout=15_000)
+    return page
+
+
+def open_network_menu(hwnd):
+    menu = win32gui.GetMenu(hwnd)
+    for index in range(win32gui.GetMenuItemCount(menu)):
+        submenu = win32gui.GetSubMenu(menu, index)
+        for position in range(win32gui.GetMenuItemCount(submenu)):
+            buffer, text_buffer = win32gui_struct.EmptyMENUITEMINFO()
+            win32gui.GetMenuItemInfo(submenu, position, True, buffer)
+            item = win32gui_struct.UnpackMENUITEMINFO(buffer)
+            del text_buffer
+            if item.text == "网络扫描":
+                win32gui.PostMessage(hwnd, win32con.WM_COMMAND, item.wID, 0)
+                return
+    raise AssertionError("Could not find 网络扫描 in the native workbench menu")
+
+
+def save_native_report(process, destination):
+    # Use the actual Common Item Dialog owned by Garden.
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        dialogs = []
+
+        def collect(hwnd, _, dialogs=dialogs):
+            if (
+                win32gui.IsWindowVisible(hwnd)
+                and win32gui.GetClassName(hwnd) == "#32770"
+                and win32process.GetWindowThreadProcessId(hwnd)[1] == process.pid
+                and win32gui.GetDlgItem(hwnd, win32con.IDOK)
+            ):
+                dialogs.append(hwnd)
+
+        win32gui.EnumWindows(collect, None)
+        for dialog in dialogs:
+            fields = []
+
+            def collect_field(hwnd, _, fields=fields):
+                if win32gui.IsWindowVisible(hwnd) and win32gui.GetClassName(hwnd) == "Edit":
+                    fields.append(hwnd)
+
+            win32gui.EnumChildWindows(dialog, collect_field, None)
+            if len(fields) == 1:
+                win32gui.SendMessage(fields[0], win32con.WM_SETTEXT, 0, str(destination))
+                win32gui.PostMessage(
+                    win32gui.GetDlgItem(dialog, win32con.IDOK), win32con.BM_CLICK, 0, 0
+                )
+                while not destination.is_file() and time.monotonic() < deadline:
+                    time.sleep(0.1)
+                assert destination.is_file(), "Native save did not write the selected destination"
+                return destination
+        time.sleep(0.1)
+    raise AssertionError("Garden did not show a native save dialog with a file name")
+
+
+def network_in_workbench(page, process, home, directory):
+    hwnd = workbench_window(process)
+    open_network_menu(hwnd)
+    expect(page.get_by_role("heading", name="网络扫描", exact=True)).to_be_visible()
+    page.get_by_role("link", name="主机清单与范围预览").click()
+    page.locator('[name="environment"]').first.fill(ENVIRONMENT)
+    page.get_by_role("button", name="应用筛选").click()
+    page.get_by_label("已获授权的 IP 或主机名").fill(ADDRESS)
+    page.locator('form:has([value="explicit"]) button').click()
+    page.get_by_role("button", name="确认加入清单").click()
+    host_page = page.url
+
+    def observe(specs):
+        page.goto(host_page)
+        page.get_by_label(f"选择 {ADDRESS}").check()
+        tcp = [str(spec["port"]) for spec in specs if spec["protocol"] == "tcp"]
+        page.locator('[name="ports"]').fill(",".join(tcp))
+        page.locator('[name="expected_service"]').select_option("http")
+        for spec in specs:
+            if spec["protocol"] == "udp":
+                page.locator('[name="udp_ports"]').fill(str(spec["port"]))
+                page.locator('[name="dns_name"]').fill(spec["dns_name"])
+        page.locator('[name="location"]').fill("Windows App loopback")
+        page.get_by_role("button", name="预览选中端点").click()
+        expect(page.get_by_role("heading", name="冻结的端点")).to_be_visible()
+        page.get_by_role("button", name="确认并开始").click()
+        expect(page.get_by_role("heading", name="网络运行", exact=False)).to_be_visible()
+        return int(urlsplit(page.url).path.rsplit("/", 1)[-1])
+
+    def save(before, after):
+        open_network_menu(hwnd)
+        expect(page.get_by_role("heading", name="网络扫描", exact=True)).to_be_visible()
+        page.locator('[name="before_run_id"]').fill(str(before))
+        page.locator('[name="after_run_id"]').fill(str(after))
+        page.get_by_role("button", name="比较运行").click()
+        page.locator('[name="format"]').select_option("html")
+        page.get_by_role("button", name="下载完整报告").dispatch_event("click")
+        return save_native_report(process, directory / "网络 交付.html")
+
+    with connect(home) as client:
+        result = inventory(client, "Windows App loopback", observe=observe, save=save)
+    (ROOT / ".verification/network/windows-saved-report.html").write_bytes(
+        (directory / "网络 交付.html").read_bytes()
+    )
+    return result
 
 
 def serve_and_close(destination, home, directory, version):
@@ -136,11 +240,13 @@ def serve_and_close(destination, home, directory, version):
             setup.locator("#home").fill(str(home))
             setup.locator("#inspect").click()
             setup.locator("#output").filter(has_text='"exists": false').wait_for()
-            connect_workbench(session, setup, state)
+            page = connect_workbench(session, setup, state)
+            evidence = network_in_workbench(page, process, home, directory)
             assert control_engine(executable, home, "activity", cwd=directory)["idle"] is True
             win32gui.PostMessage(workbench_window(process), win32con.WM_CLOSE, 0, 0)
             assert process.wait(timeout=45) == 0
         assert not state.exists(), "Closing the App should stop its owned engine and clear state"
+        return evidence | {"engine_stopped": True}
     finally:
         if process.poll() is None:
             process.terminate()
@@ -213,8 +319,10 @@ def main():
         assert chromium.is_relative_to(browsers), f"{chromium} is outside {browsers}"
         print(f"Installed engine and bundled Chromium {probe['chromium']} passed", flush=True)
 
-        serve_and_close(installed, home, directory, version)
-        print("WebView2 setup, migration, workbench and clean shutdown passed", flush=True)
+        evidence = serve_and_close(installed, home, directory, version)
+        print(
+            "WebView2 workbench, two-round native inventory, save and shutdown passed", flush=True
+        )
         database = home / "garden.db"
         with closing(sqlite3.connect(database)) as connection:
             assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
@@ -235,6 +343,10 @@ def main():
         assert not any(file.exists() for file in remaining)
         assert hashlib.sha256(database.read_bytes()).hexdigest() == original
         print("Reinstall and uninstall preserved the selected SQLite database", flush=True)
+        write_json(
+            ROOT / ".verification/network/windows-journey.json",
+            evidence | {"package": report, "reinstall": True, "uninstall": True, "head": "0022"},
+        )
 
 
 if __name__ == "__main__":

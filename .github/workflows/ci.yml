@@ -93,6 +93,22 @@ jobs:
           docker logs "$container"
           exit 1
 
+      - name: Run the installed network journey inside the container
+        run: |
+          mkdir -p .verification/network
+          docker run --rm --network none --workdir /tmp \
+            --mount "type=bind,source=$PWD/scripts,target=/acceptance/scripts,readonly" \
+            --mount "type=bind,source=$PWD/.verification/network,target=/evidence" \
+            -e PYTHONPATH=/acceptance garden:ci python -m scripts.network_candidate \
+              --home /tmp/garden-home --evidence /evidence --location "container loopback"
+
+      - name: Upload container inventory evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-container
+          path: .verification/network/
+          include-hidden-files: true
+
   cli-smoke:
     name: CLI smoke
     runs-on: ubuntu-latest
@@ -113,6 +129,28 @@ jobs:
 
       - name: gardenctl healthcheck
         run: python -m app.cli.main healthcheck
+
+      - name: Build and inventory from a clean wheel install
+        run: |
+          pip install build
+          python -m build --outdir "$RUNNER_TEMP/dist"
+          python -m venv "$RUNNER_TEMP/installed"
+          export PATH="$RUNNER_TEMP/installed/bin:$PATH"
+          python -m pip install "$RUNNER_TEMP"/dist/*.whl
+          export PYTHONPATH="$RUNNER_TEMP/acceptance"
+          mkdir -p "$PYTHONPATH"
+          cp -r scripts "$PYTHONPATH/"
+          cd "$RUNNER_TEMP"
+          sha256sum dist/* > package-sha256.txt
+          python -m scripts.network_candidate --home inventory-home --evidence inventory \
+            --location "Linux wheel loopback"
+          cp package-sha256.txt inventory/
+
+      - name: Upload installed wheel inventory evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-linux-wheel
+          path: ${{ runner.temp }}/inventory/
 
   windows-installer:
     name: Windows x64 installer
@@ -187,10 +225,22 @@ jobs:
           python desktop/build_notices.py
 
       - name: Check frozen engine startup and shutdown
-        run: python desktop/verify_windows.py --engine desktop/src-tauri/engine-dist/garden-engine/garden-engine.exe
+        run: python -m desktop.verify_windows --engine desktop/src-tauri/engine-dist/garden-engine/garden-engine.exe
 
       - name: Build the NSIS installer
         run: python desktop/build_app.py
 
       - name: Install, launch, connect, reinstall and uninstall
-        run: python desktop/verify_windows.py
+        run: python -m desktop.verify_windows
+
+      - name: Upload Windows installer inventory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-windows-installer
+          path: |
+            .verification/network/windows-journey.json
+            .verification/network/windows-saved-report.html
+            .verification/package-report.json
+          include-hidden-files: true
+          if-no-files-found: warn

@@ -16,7 +16,7 @@ Garden 支持从一个 HTTP(S) URL 开始，也支持为项目绑定多个入口
 
 | 项目 | 已核实状态 |
 | --- | --- |
-| 源码版本 | **2.8.0**，提供[独立网络语料与平台基线](docs/versions/v3.0/v2.8.0.md) |
+| 源码版本 | **3.0.0 候选**，以[安装、升级与交付验收记录](docs/versions/v3.0/v3.0.0.md)为准 |
 | 数据结构 | SQLite，迁移 head **0022**，保存端点观察与 Web 入口的手工关联 |
 | 核心运行环境 | Python **≥3.10**；最终 CI 验证 Linux Python 3.10 / 3.12 |
 | 11 月 14 日候选 | `8146a43`；两版各 **993 passed**，CLI smoke / Docker build 通过 |
@@ -44,7 +44,7 @@ Garden 支持从一个 HTTP(S) URL 开始，也支持为项目绑定多个入口
 
 ## 安装与第一次扫描
 
-Windows x64 使用 `Garden_2.1.0_x64-setup.exe`。从开始菜单启动 Garden 后，选择用户自己的本地数据目录。安装包的构建命令、升级和卸载说明见[桌面文档](desktop/README.md#windows-x64-安装包)。
+从源码构建 Windows x64 候选时使用 `Garden_3.0.0_x64-setup.exe`。从开始菜单启动 Garden 后，选择用户自己的本地数据目录。安装包的构建命令、升级和卸载说明见[桌面文档](desktop/README.md#windows-x64-安装包)。
 
 ### 用户级 CLI
 

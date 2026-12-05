@@ -1178,7 +1178,7 @@ dependencies = [
 
 [[package]]
 name = "garden-desktop"
-version = "2.8.0"
+version = "3.0.0"
 dependencies = [
  "serde",
  "serde_json",
