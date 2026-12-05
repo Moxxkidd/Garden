@@ -1,6 +1,7 @@
 """Freeze selected endpoints and execute one ordered observation per eligible item."""
 
 import socket
+import sys
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from ipaddress import IPv4Address, IPv6Address, ip_address
@@ -53,7 +54,8 @@ from app.services.scan_application import ScanDispatcher
 from app.services.scan_network import TargetNetworkPolicy
 
 logger = get_logger(__name__)
-ITEM_TIMEOUT_SECONDS = 2
+# Winsock can take just over two seconds to report a local connection refusal.
+ITEM_TIMEOUT_SECONDS = 3 if sys.platform == "win32" else 2
 BATCH_TIMEOUT_SECONDS = 60
 MAX_ADDRESSES = 32
 MAX_ENDPOINTS = 128

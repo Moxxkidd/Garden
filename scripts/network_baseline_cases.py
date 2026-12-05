@@ -151,6 +151,34 @@ def raw_run(client, output, source, configured, collect_counter, *, closed_port)
     collect_counter()
 
 
+def winsock_refusal_control(target_port):
+    results = []
+    for seconds in (2, 3):
+        with socket.socket() as probe:
+            probe.settimeout(seconds)
+            started = monotonic()
+            try:
+                probe.connect((ADDRESS, target_port))
+            except TimeoutError:
+                result = "timeout"
+                error_number = None
+            except ConnectionRefusedError as error:
+                result = "refused"
+                error_number = error.errno
+            else:
+                result = "connected"
+                error_number = None
+            results.append(
+                dict(
+                    timeout_seconds=seconds,
+                    seconds=monotonic() - started,
+                    result=result,
+                    errno=error_number,
+                )
+            )
+    return results
+
+
 def compare_nmap(binary, output, raw, open_port, closed_port):
     xml = output.resolve() / "nmap-loopback.xml"
     cmd = [
@@ -384,6 +412,8 @@ def collect(client, output, output_dir, nmap):
 
             released.close()
             raw_run(client, output, source, configured, counters, closed_port=closed)
+        if platform.system() == "Windows":
+            output["platform"]["refusal_control"] = winsock_refusal_control(closed)
         if nmap:
             # Independent optional observer against exactly our existing TCP fixture and release.
             compare_nmap(nmap, output_dir, output, port(ready), closed)

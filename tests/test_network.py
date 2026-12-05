@@ -1,4 +1,5 @@
 import socket
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
@@ -66,7 +67,8 @@ def test_single_endpoint_preview_confirmation_and_history(app, monkeypatch):
             "回环",
             4,
         )
-        assert (plan["protocol"], plan["work_items"], plan["timeout_seconds"]) == ("tcp", 1, 2)
+        assert (plan["protocol"], plan["work_items"]) == ("tcp", 1)
+        assert plan["timeout_seconds"] == (3 if sys.platform == "win32" else 2)
         assert client.get("/api/network/runs").json() == []
 
         denied = client.post(
