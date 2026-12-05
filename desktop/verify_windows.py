@@ -1,6 +1,7 @@
 """Exercise the actual NSIS package on a Windows desktop runner."""
 
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -151,19 +152,42 @@ def accept_dialog(hwnd):
     win32gui.PostMessage(button, win32con.BM_CLICK, 0, 0)
 
 
+def dialog_controls(dialog):
+    controls = []
+
+    def collect(hwnd, _):
+        if win32gui.IsWindowVisible(hwnd):
+            label = ctypes.create_unicode_buffer(256)
+            win32gui.SendMessage(hwnd, win32con.WM_GETTEXT, len(label), ctypes.addressof(label))
+            if label.value:
+                controls.append((win32gui.GetClassName(hwnd), label.value))
+
+    win32gui.EnumChildWindows(dialog, collect, None)
+    return controls
+
+
 def save_native_report(process, home, expected):
     # The native panel starts in the Chinese/space data path's reports folder.
     filename = expected.headers["Content-Disposition"].split('"')[1]
     destination = home / "reports" / filename
     assert not destination.exists()
     deadline = time.monotonic() + 20
-    seen = set()
+    seen = {}
     while time.monotonic() < deadline:
-        dialogs = native_dialogs(process)
-        if dialog := dialogs.get("Save As"):
-            accept_dialog(dialog)
+        save = None
+        for title, dialog in native_dialogs(process).items():
+            controls = dialog_controls(dialog)
+            seen[title] = controls
+            if title == "Save As" or any(
+                kind == "Button" and label.replace("&", "") == "Save" for kind, label in controls
+            ):
+                save = dialog
+                break
+            if any("下载失败" in label or "保存失败" in label for _, label in controls):
+                raise AssertionError(f"Garden reported a download failure: {controls}")
+        if save:
+            accept_dialog(save)
             break
-        seen.update(dialogs)
         time.sleep(0.1)
     else:
         staging = (home / "runtime/downloads").is_dir()
@@ -213,21 +237,26 @@ def network_in_workbench(browser, page, process, home):
         page.locator('[name="before_run_id"]').fill(str(before))
         page.locator('[name="after_run_id"]').fill(str(after))
         page.get_by_role("button", name="比较运行").click()
-        expected = client.get(
-            "/api/network/reports", params=dict(run_id=before, after_run_id=after, format="html")
-        )
+        params = dict(run_id=before, after_run_id=after)
+        expected = client.get("/api/network/reports", params=params | dict(format="json"))
         expected.raise_for_status()
         # Playwright sets allowAndName when attaching over CDP. Give downloads
         # back to WebView2 to exercise the real DownloadStarting and save dialog.
         cdp = browser.new_browser_cdp_session()
         try:
             cdp.send("Browser.setDownloadBehavior", {"behavior": "default"})
+            page.get_by_role("link", name="下载 JSON", exact=True).click()
+            path = save_native_report(process, home, expected)
         finally:
             cdp.detach()
-        page.get_by_role("link", name="下载 HTML", exact=True).click()
-        path = save_native_report(process, home, expected)
-        (ROOT / ".verification/network/windows-saved-report.html").write_bytes(path.read_bytes())
-        return path
+        evidence = ROOT / ".verification/network"
+        (evidence / "windows-saved-report.json").write_bytes(path.read_bytes())
+        offline = client.get("/api/network/reports", params=params | dict(format="html"))
+        offline.raise_for_status()
+        assert offline.headers["X-Network-Snapshot"] == expected.headers["X-Network-Snapshot"]
+        report = evidence / "windows-offline-report.html"
+        report.write_bytes(offline.content)
+        return report
 
     with connect(home) as client:
         return inventory(client, "Windows App loopback", observe=observe, save=save)
