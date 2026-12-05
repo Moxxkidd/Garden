@@ -40,6 +40,22 @@ jobs:
       - name: Ruff format check
         run: ruff format --check .
 
+      - name: Capture and score native network fixtures
+        run: |
+          mkdir -p .verification/network
+          python -m app.cli.main network system-record network-corpus-v1 127.0.0.1 fixture-machine host native-system-record > .verification/network/system-record.json
+          python -m scripts.network_baseline capture --output .verification/network
+          python -m scripts.network_baseline score --truth docs/quality/network-corpus-v1.json --snapshot .verification/network/network-observations.json --system-record .verification/network/system-record.json --output .verification/network/network-quality.json
+
+      - name: Upload network evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-linux-${{ matrix.python-version }}
+          path: .verification/network/*.json
+          include-hidden-files: true
+          if-no-files-found: warn
+
       - name: Run tests
         run: python scripts/quality_baseline.py --full --output .verification/quality
 
@@ -137,6 +153,24 @@ jobs:
           python -m pip install --no-deps -e .
           python -m pip check
           npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
+
+      - name: Capture and score native network fixtures
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force .verification/network | Out-Null
+          python -m app.cli.main network system-record network-corpus-v1 127.0.0.1 fixture-machine host native-system-record > .verification/network/system-record.json
+          python -m scripts.network_baseline capture --output .verification/network
+          python -m scripts.network_baseline score --truth docs/quality/network-corpus-v1.json --snapshot .verification/network/network-observations.json --system-record .verification/network/system-record.json --output .verification/network/network-quality.json
+
+      - name: Upload network evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-windows-x64
+          path: .verification/network/*.json
+          include-hidden-files: true
+          if-no-files-found: warn
 
       - name: Freeze the engine and collect notices
         shell: pwsh

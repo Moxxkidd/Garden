@@ -1,0 +1,315 @@
+{
+  "corpus_revision": "garden-network-truth-v1",
+  "input_revision": "garden-network-fixtures-v1",
+  "authorship": "Garden 贡献者自编协议夹具和真值，随仓库许可分发",
+  "environment": "network-corpus-v1 / local-loopback",
+  "fixture_source": "scripts/network_baseline_cases.py",
+  "comparable_conditions": "同一主机、回环地址、计划端点及协议。版本比对仅使用明确声明。OS 观察以进程或合成声明对象为准。",
+  "cases": {
+    "tcp-ready": {
+      "split": "core",
+      "subject": "宿主回环 TCP",
+      "truth_provenance": "启动脚本中监听且接受一次",
+      "planned": true,
+      "expected": {
+        "endpoint": "open"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint"
+      ]
+    },
+    "tcp-refusal": {
+      "split": "core",
+      "subject": "宿主回环 TCP",
+      "truth_provenance": "先预约后释放的端口，观察时无监听",
+      "planned": true,
+      "expected": {
+        "endpoint": "refused"
+      },
+      "checks": {
+        "planned": true,
+        "attempted": true
+      },
+      "required": [
+        "endpoint"
+      ]
+    },
+    "dns-answer": {
+      "split": "core",
+      "subject": "受管 DNS A 健康记录",
+      "truth_provenance": "自有回环 DNS，返回匹配问题与 ID 的应答",
+      "planned": true,
+      "expected": {
+        "endpoint": "open"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint"
+      ]
+    },
+    "dns-silence": {
+      "split": "core",
+      "subject": "受管 DNS A 健康记录",
+      "truth_provenance": "监听确认收到问题，故意保持静默",
+      "planned": true,
+      "expected": {
+        "endpoint": "$unknown"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint"
+      ]
+    },
+    "udp-no-health": {
+      "split": "core",
+      "subject": "绑定的 UDP 套接字",
+      "truth_provenance": "明确未配置 DNS 健康检查",
+      "planned": true,
+      "expected": {
+        "endpoint": "open"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 0,
+        "attempted": false
+      },
+      "required": []
+    },
+    "http-native": {
+      "split": "core",
+      "subject": "宿主 HTTP 服务",
+      "truth_provenance": "自有 CorpusHttp/4.2，完整头块，发送实际进程平台家族",
+      "planned": true,
+      "expected": {
+        "endpoint": "open",
+        "service": "http",
+        "version": "4.2",
+        "os_family": "$local_family"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint",
+        "service",
+        "version",
+        "os_family"
+      ]
+    },
+    "ssh-explicit": {
+      "split": "core",
+      "subject": "SSH 标识服务",
+      "truth_provenance": "自有 CorpusSSH_7.8，SSH 2.0。宿主的独立系统记录提供已知真值；SSH 报文没有 OS 声明。",
+      "planned": true,
+      "expected": {
+        "endpoint": "open",
+        "service": "ssh",
+        "version": "7.8",
+        "os_family": "$local_family"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint",
+        "service",
+        "version"
+      ]
+    },
+    "ssh-hidden": {
+      "split": "core",
+      "subject": "SSH 标识服务",
+      "truth_provenance": "自有 CorpusSSH 不发布软件版本",
+      "planned": true,
+      "expected": {
+        "endpoint": "open",
+        "service": "ssh",
+        "version": "$unknown"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint",
+        "service",
+        "version"
+      ]
+    },
+    "layer-conflict": {
+      "split": "core",
+      "subject": "同地址 Linux 容器声明",
+      "truth_provenance": "自编 PodWeb/2.4 Linux 观察，合成 host Windows 与 container Linux 声明",
+      "planned": true,
+      "expected": {
+        "endpoint": "open",
+        "service": "http",
+        "version": "2.4",
+        "os_family": "Linux"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "scope_results": [
+          "reference",
+          "consistent"
+        ],
+        "attempted": true
+      },
+      "required": [
+        "endpoint",
+        "service",
+        "version",
+        "os_family"
+      ]
+    },
+    "holdout-http": {
+      "split": "holdout",
+      "subject": "HTTP/1.0 应用端",
+      "truth_provenance": "独立自编 AuditEdge/8.1，无可核实 OS 声明",
+      "planned": true,
+      "expected": {
+        "endpoint": "open",
+        "service": "http",
+        "version": "8.1",
+        "os_family": "$unknown"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint",
+        "service",
+        "version",
+        "os_family"
+      ]
+    },
+    "holdout-type": {
+      "split": "holdout",
+      "subject": "未知协议监听器",
+      "truth_provenance": "完整但故意不属于 HTTP 的元数据；实际产品真值未提供",
+      "planned": true,
+      "expected": {
+        "endpoint": "open",
+        "service": "$unknown",
+        "version": null,
+        "os_family": "$unknown"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint",
+        "service",
+        "os_family"
+      ]
+    },
+    "holdout-ssh": {
+      "split": "holdout",
+      "subject": "SSH 带预告文本的服务",
+      "truth_provenance": "自有 ReviewSSH_1.5，SSH 2.0",
+      "planned": true,
+      "expected": {
+        "endpoint": "open",
+        "service": "ssh",
+        "version": "1.5"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint",
+        "service",
+        "version"
+      ]
+    },
+    "outside-plan": {
+      "split": "core",
+      "subject": "明确未纳入的 TCP 监听器",
+      "truth_provenance": "启动脚本绑定、预览排除、连接计数 0",
+      "planned": false,
+      "expected": {
+        "endpoint": "open"
+      },
+      "checks": {
+        "planned": false,
+        "fixture_received": 0,
+        "attempted": false
+      },
+      "required": []
+    },
+    "cancel-first": {
+      "split": "core",
+      "subject": "取消前已完成的 TCP",
+      "truth_provenance": "已监听并在 DNS 阻塞前完成连接",
+      "planned": true,
+      "expected": {
+        "endpoint": "open"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint"
+      ]
+    },
+    "cancel-in-flight": {
+      "split": "core",
+      "subject": "在途 UDP DNS",
+      "truth_provenance": "收到查询后打断，fixture 未发应答",
+      "planned": true,
+      "expected": {
+        "endpoint": "$unknown"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 1,
+        "attempted": true
+      },
+      "required": [
+        "endpoint"
+      ]
+    },
+    "cancel-unattempted": {
+      "split": "core",
+      "subject": "取消后待尝试 TCP",
+      "truth_provenance": "保持监听，确认从未收到连接",
+      "planned": true,
+      "expected": {
+        "endpoint": "open"
+      },
+      "checks": {
+        "planned": true,
+        "fixture_received": 0,
+        "attempted": false
+      },
+      "required": []
+    }
+  }
+}

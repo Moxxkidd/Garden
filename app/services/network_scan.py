@@ -12,7 +12,7 @@ import dns.exception
 import dns.message
 import dns.rcode
 from sqlalchemy import select, update
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.core.errors import (
     ConflictError,
@@ -48,6 +48,7 @@ from app.services.collection_executor import executor_operation, submission_oper
 from app.services.network_os import assess_os
 from app.services.network_service_evidence import ServiceObservation, observe_service
 from app.services.network_sources import NetworkSources, in_cidr
+from app.services.project_transactions import ensure_read_snapshot
 from app.services.scan_application import ScanDispatcher
 from app.services.scan_network import TargetNetworkPolicy
 
@@ -387,11 +388,14 @@ class NetworkScanService:
         return NetworkStartView(id=run.id)
 
     def runs(self, *, limit: int | None = None) -> list[NetworkRunView]:
+        # Each frozen scope is stored as JSON on the parent preview. Loading observations
+        # separately keeps that scope from being transmitted and decoded for every endpoint.
         query = select(NetworkRun).options(
-            joinedload(NetworkRun.observations).selectinload(NetworkObservation.system_records)
+            selectinload(NetworkRun.observations).selectinload(NetworkObservation.system_records)
         )
         with session_scope() as session:
-            rows = session.scalars(query.order_by(NetworkRun.id.desc()).limit(limit)).unique()
+            ensure_read_snapshot(session)
+            rows = session.scalars(query.order_by(NetworkRun.id.desc()).limit(limit))
             return [run_view(row, self._budget_left(row)) for row in rows]
 
     def show(self, run_id: int) -> NetworkRunView:
