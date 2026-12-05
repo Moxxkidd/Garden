@@ -258,6 +258,16 @@ def test_full_report_and_two_explicit_same_ip_entry_links(app, monkeypatch):
             ),
         ).json()
         assert small["total"] == 5 and len(small["rows"]) == 2
+        page = client.get(
+            "/network/comparisons", params={"before_run_id": before, "after_run_id": after}
+        )
+        report_link = f"/api/network/reports?run_id={before}&amp;after_run_id={after}"
+        for fmt in ("json", "csv", "html"):
+            assert f'href="{report_link}&amp;format={fmt}" download hx-boost="false"' in page.text
+            assert (
+                f'href="{report_link}&amp;format={fmt}&amp;exact_addresses=true" download'
+                in page.text
+            )
         exports = {
             fmt: client.get("/api/network/reports", params=params | dict(format=fmt))
             for fmt in ("json", "csv", "html")

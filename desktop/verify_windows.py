@@ -203,8 +203,7 @@ def network_in_workbench(page, process, home, directory):
         page.locator('[name="before_run_id"]').fill(str(before))
         page.locator('[name="after_run_id"]').fill(str(after))
         page.get_by_role("button", name="比较运行").click()
-        page.locator('[name="format"]').select_option("html")
-        page.get_by_role("button", name="下载完整报告").dispatch_event("click")
+        page.get_by_role("link", name="下载 HTML", exact=True).click()
         return save_native_report(process, directory / "网络 交付.html")
 
     with connect(home) as client:

@@ -56,11 +56,16 @@
   <p>实际地址 {{ run.scope.address_count }}{% if run.scope.cidr %} · {{ run.scope.cidr }}{% endif %} · 计划 {{ run.coverage.planned }} · 已尝试 {{ run.coverage.attempted }} · 有效 {{ run.coverage.valid }} · 未知 {{ run.coverage.unknown }} · 未执行 {{ run.coverage.not_checked }}</p>
 {% endmacro %}
 {% macro report_controls(run_id, after_run_id=none) %}
-  <form action="/api/network/reports" method="get" hx-boost="false" class="mt-4 flex flex-wrap items-center gap-3 text-sm">
-    <input type="hidden" name="run_id" value="{{ run_id }}">
-    {% if after_run_id %}<input type="hidden" name="after_run_id" value="{{ after_run_id }}">{% endif %}
-    <label>文件格式 <select name="format"><option>json</option><option>csv</option><option>html</option></select></label>
-    <label><input type="checkbox" name="exact_addresses" value="true"> 包含精确地址（内部清单）</label>
-    <button class="rounded border border-slate-300 px-3 py-2" type="submit">下载完整报告</button>
-  </form>
+  {% set report_url = "/api/network/reports?run_id=" ~ run_id ~ ("&after_run_id=" ~ after_run_id if after_run_id else "") %}
+  <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+    {% for format in ("json", "csv", "html") %}
+      <a class="rounded border border-slate-300 px-3 py-2" href="{{ report_url }}&amp;format={{ format }}" download hx-boost="false">下载 {{ format | upper }}</a>
+    {% endfor %}
+    <details>
+      <summary>包含精确地址（内部清单）</summary>
+      {% for format in ("json", "csv", "html") %}
+        <a class="mr-2 underline" href="{{ report_url }}&amp;format={{ format }}&amp;exact_addresses=true" download hx-boost="false">内部 {{ format | upper }}</a>
+      {% endfor %}
+    </details>
+  </div>
 {% endmacro %}

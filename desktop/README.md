@@ -19,7 +19,7 @@ GARDEN_HOME=/your/garden-data /Applications/Garden.app/Contents/Resources/engine
 
 ## 本地构建
 
-连接数据目录后，选择原生菜单「工作台 → 网络扫描」。确认主机来源并冻结要观察的端点。两轮运行完成后可填写运行 ID 并比较，选择 HTML 格式后点击「下载完整报告」，在系统保存面板选定位置。保存后的 HTML 可离线打开。候选的实际平台与安装范围见 [v3.0.0 验收记录](../docs/versions/v3.0/v3.0.0.md)。
+连接数据目录后，选择原生菜单「工作台 → 网络扫描」。确认主机来源并冻结要观察的端点。两轮运行完成后可填写运行 ID 并比较，点击「下载 HTML」，在系统保存面板选定位置。保存后的 HTML 可离线打开。候选的实际平台与安装范围见 [v3.0.0 验收记录](../docs/versions/v3.0/v3.0.0.md)。
 
 精确版本见 `build-versions.json`、`python-build-requirements.txt`、npm/Cargo lock。需要 Apple Silicon macOS、CLT SDK、固定 Python 3.12.14 和 Node。所有构建依赖放到本 checkout 的隔离目录；脚本不修改全局工具链。
 
