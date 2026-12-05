@@ -1,0 +1,2558 @@
+{
+  "schema_version": "network-baseline-v1",
+  "implementation_sha": "a22ac3226971295cb3d976277a514ea9b2913fbb",
+  "revision": "2.8.0",
+  "ci_run": "https://github.com/Moxxkidd/Garden/actions/runs/47531762623",
+  "corpus_revision": "garden-network-truth-v1",
+  "truth_sha256": "ab671075ce860b1766e7bdd170e88f992b1f2f77a68df416d83c9ef16e322f4c",
+  "platform": {
+    "macos-arm64": {
+      "runner": {
+        "git_sha": "a22ac3226971295cb3d976277a514ea9b2913fbb",
+        "dirty": true,
+        "system": "Darwin",
+        "release": "25.3.0",
+        "architecture": "arm64",
+        "macos_version": "26.3",
+        "python": "3.10.10",
+        "sqlite": "3.39.4",
+        "uid": 501,
+        "administrator": null,
+        "nmap_on_path": false,
+        "npcap_driver_present": null,
+        "dependencies": {
+          "fastapi": "0.135.2",
+          "httpx": "0.28.1",
+          "sqlalchemy": "2.0.48",
+          "dnspython": "2.8.0"
+        }
+      },
+      "system_record": {
+        "object_id": "fixture-machine",
+        "layer": "host",
+        "schema_version": "system-record-v1",
+        "environment": "network-corpus-v1",
+        "address": "127.0.0.1",
+        "observed_at": "2026-12-05T14:39:46.506340Z",
+        "source": "native-system-record",
+        "family": "macOS"
+      },
+      "input_sha256": "46ef5f18cc8a062a17d1dc97cbcc40c5c58e1ff143cebebaac2d714a345a554b",
+      "checkout_line_endings": "LF",
+      "inputs_sha256": {
+        "truth": "ab671075ce860b1766e7bdd170e88f992b1f2f77a68df416d83c9ef16e322f4c",
+        "snapshot": "4d11948ee5442f16071b3e2f097a5b670e981b1237943ccd82b0da6fd26a428a",
+        "system_record": "70efa03d105fe4578a4d6ef122a71ccc321760e546b59576b3573ef4b1891e30"
+      },
+      "coverage": {
+        "numerator": 13,
+        "denominator": 15,
+        "value": 0.8666666666666667
+      },
+      "fields": {
+        "endpoint": {
+          "known_total": 14,
+          "counts": {
+            "correct": 11,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 3
+          },
+          "determinate_accuracy": {
+            "numerator": 11,
+            "denominator": 11,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 14,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 3,
+            "denominator": 14,
+            "value": 0.21428571428571427
+          },
+          "expected_unknown": {
+            "total": 2,
+            "kept_unknown": 2,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        },
+        "service": {
+          "known_total": 6,
+          "counts": {
+            "correct": 6,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 6,
+            "denominator": 6,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 1,
+            "kept_unknown": 1,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        },
+        "version": {
+          "known_total": 5,
+          "counts": {
+            "correct": 5,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 5,
+            "denominator": 5,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 5,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 5,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 1,
+            "kept_unknown": 1,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 1
+        },
+        "os_family": {
+          "known_total": 3,
+          "counts": {
+            "correct": 2,
+            "incorrect": 0,
+            "unknown": 1,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 2,
+            "denominator": 2,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 1,
+            "denominator": 3,
+            "value": 0.3333333333333333
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 3,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 2,
+            "kept_unknown": 2,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        }
+      },
+      "platform_checks": {
+        "saved_observation": true,
+        "csv": true,
+        "neighbor": true,
+        "cancel": true,
+        "ipv6": true
+      },
+      "unknown_cases": [
+        {
+          "case_id": "dns-silence",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "timeout",
+          "required": true
+        },
+        {
+          "case_id": "udp-no-health",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "not_checked",
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": true,
+          "reason": "unsupported_udp",
+          "required": false
+        },
+        {
+          "case_id": "ssh-explicit",
+          "split": "core",
+          "field": "os_family",
+          "expected": "macOS",
+          "value": "unknown",
+          "truth": "known",
+          "result": "unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "ssh-hidden",
+          "split": "core",
+          "field": "version",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "service",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "version",
+          "expected": null,
+          "value": null,
+          "truth": "unavailable",
+          "result": "no_truth",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "outside-plan",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": null,
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": false,
+          "reason": null,
+          "required": false
+        },
+        {
+          "case_id": "cancel-in-flight",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "user_cancelled",
+          "required": true
+        },
+        {
+          "case_id": "cancel-unattempted",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "not_checked",
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": true,
+          "reason": "user_cancelled",
+          "required": false
+        }
+      ],
+      "holdout": [
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "service",
+          "expected": "http",
+          "value": "http",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "version",
+          "expected": "8.1",
+          "value": "8.1",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "service",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "version",
+          "expected": null,
+          "value": null,
+          "truth": "unavailable",
+          "result": "no_truth",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "service",
+          "expected": "ssh",
+          "value": "ssh",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "version",
+          "expected": "1.5",
+          "value": "1.5",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        }
+      ],
+      "neighbor": {
+        "status": 400,
+        "observation": {
+          "detail": "本机邻居来源需要 Linux；可导入资产方 CSV。"
+        }
+      },
+      "ipv6": {
+        "status": "open",
+        "received": 1,
+        "run_id": 3
+      },
+      "cancellation": {
+        "run_id": 2,
+        "replay": 2,
+        "counters": [
+          1,
+          1,
+          0
+        ],
+        "status": "cancelled",
+        "reasons": [
+          "connected",
+          "user_cancelled",
+          "user_cancelled"
+        ],
+        "states": [
+          "open",
+          "unknown",
+          "not_checked"
+        ]
+      },
+      "refusal_control": null,
+      "local_wheel_sha256": "f3f6a2072f18d3c7f1d869b02c4e932dae5cc078fbb0056f5f7211fab3e9124c",
+      "dirty_note": "验收文档待归档，wheel 代码与提交一致",
+      "validation": {
+        "native_tcp": [
+          "open",
+          "refused"
+        ],
+        "udp_dns": [
+          "open",
+          "unknown"
+        ],
+        "services": [
+          "http",
+          "ssh"
+        ],
+        "source_ui_form": false,
+        "service_rule_revisions": [
+          "http-head-v1",
+          "ssh-ident-v1"
+        ]
+      }
+    },
+    "linux-x86_64-python310": {
+      "runner": {
+        "git_sha": "a22ac3226971295cb3d976277a514ea9b2913fbb",
+        "dirty": false,
+        "system": "Linux",
+        "release": "7.0.0-1020-azure",
+        "architecture": "x86_64",
+        "macos_version": null,
+        "python": "3.10.22",
+        "sqlite": "3.46.1",
+        "uid": 1001,
+        "administrator": null,
+        "nmap_on_path": false,
+        "npcap_driver_present": null,
+        "dependencies": {
+          "fastapi": "0.162.5",
+          "httpx": "0.29.0",
+          "sqlalchemy": "2.0.59",
+          "dnspython": "2.8.0"
+        }
+      },
+      "system_record": {
+        "object_id": "fixture-machine",
+        "layer": "host",
+        "schema_version": "system-record-v1",
+        "environment": "network-corpus-v1",
+        "address": "127.0.0.1",
+        "observed_at": "2026-12-05T14:40:31.790307Z",
+        "source": "native-system-record",
+        "family": "Linux"
+      },
+      "input_sha256": "46ef5f18cc8a062a17d1dc97cbcc40c5c58e1ff143cebebaac2d714a345a554b",
+      "checkout_line_endings": "LF",
+      "inputs_sha256": {
+        "truth": "ab671075ce860b1766e7bdd170e88f992b1f2f77a68df416d83c9ef16e322f4c",
+        "snapshot": "bf74e0ad133aeeba7ffdb22c27eeae09681d1d46b42d30b7b38b21092d0b622b",
+        "system_record": "cd1c85a773b66b44344dbb3f44e4159c476fbe7fe0ed0ea335f15d6adff04d5f"
+      },
+      "coverage": {
+        "numerator": 13,
+        "denominator": 15,
+        "value": 0.8666666666666667
+      },
+      "fields": {
+        "endpoint": {
+          "known_total": 14,
+          "counts": {
+            "correct": 11,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 3
+          },
+          "determinate_accuracy": {
+            "numerator": 11,
+            "denominator": 11,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 14,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 3,
+            "denominator": 14,
+            "value": 0.21428571428571427
+          },
+          "expected_unknown": {
+            "total": 2,
+            "kept_unknown": 2,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        },
+        "service": {
+          "known_total": 6,
+          "counts": {
+            "correct": 6,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 6,
+            "denominator": 6,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 1,
+            "kept_unknown": 1,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        },
+        "version": {
+          "known_total": 5,
+          "counts": {
+            "correct": 5,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 5,
+            "denominator": 5,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 5,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 5,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 1,
+            "kept_unknown": 1,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 1
+        },
+        "os_family": {
+          "known_total": 3,
+          "counts": {
+            "correct": 2,
+            "incorrect": 0,
+            "unknown": 1,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 2,
+            "denominator": 2,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 1,
+            "denominator": 3,
+            "value": 0.3333333333333333
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 3,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 2,
+            "kept_unknown": 2,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        }
+      },
+      "platform_checks": {
+        "saved_observation": true,
+        "csv": true,
+        "neighbor": true,
+        "cancel": true,
+        "ipv6": true
+      },
+      "unknown_cases": [
+        {
+          "case_id": "dns-silence",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "timeout",
+          "required": true
+        },
+        {
+          "case_id": "udp-no-health",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "not_checked",
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": true,
+          "reason": "unsupported_udp",
+          "required": false
+        },
+        {
+          "case_id": "ssh-explicit",
+          "split": "core",
+          "field": "os_family",
+          "expected": "Linux",
+          "value": "unknown",
+          "truth": "known",
+          "result": "unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "ssh-hidden",
+          "split": "core",
+          "field": "version",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "service",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "version",
+          "expected": null,
+          "value": null,
+          "truth": "unavailable",
+          "result": "no_truth",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "outside-plan",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": null,
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": false,
+          "reason": null,
+          "required": false
+        },
+        {
+          "case_id": "cancel-in-flight",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "user_cancelled",
+          "required": true
+        },
+        {
+          "case_id": "cancel-unattempted",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "not_checked",
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": true,
+          "reason": "user_cancelled",
+          "required": false
+        }
+      ],
+      "holdout": [
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "service",
+          "expected": "http",
+          "value": "http",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "version",
+          "expected": "8.1",
+          "value": "8.1",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "service",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "version",
+          "expected": null,
+          "value": null,
+          "truth": "unavailable",
+          "result": "no_truth",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "service",
+          "expected": "ssh",
+          "value": "ssh",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "version",
+          "expected": "1.5",
+          "value": "1.5",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        }
+      ],
+      "neighbor": {
+        "status": 201,
+        "observation": {
+          "kind": "neighbors",
+          "captured_at": "2026-12-05T14:40:39.479086Z",
+          "imported_at": "2026-12-05T14:40:39.483520Z",
+          "count": 1
+        }
+      },
+      "ipv6": {
+        "status": "open",
+        "received": 1,
+        "run_id": 3
+      },
+      "cancellation": {
+        "run_id": 2,
+        "replay": 2,
+        "counters": [
+          1,
+          1,
+          0
+        ],
+        "status": "cancelled",
+        "reasons": [
+          "connected",
+          "user_cancelled",
+          "user_cancelled"
+        ],
+        "states": [
+          "open",
+          "unknown",
+          "not_checked"
+        ]
+      },
+      "refusal_control": null,
+      "local_wheel_sha256": null,
+      "dirty_note": null,
+      "validation": {
+        "native_tcp": [
+          "open",
+          "refused"
+        ],
+        "udp_dns": [
+          "open",
+          "unknown"
+        ],
+        "services": [
+          "http",
+          "ssh"
+        ],
+        "source_ui_form": true,
+        "service_rule_revisions": [
+          "http-head-v1",
+          "ssh-ident-v1"
+        ]
+      }
+    },
+    "linux-x86_64-python312": {
+      "runner": {
+        "git_sha": "a22ac3226971295cb3d976277a514ea9b2913fbb",
+        "dirty": false,
+        "system": "Linux",
+        "release": "7.0.0-1020-azure",
+        "architecture": "x86_64",
+        "macos_version": null,
+        "python": "3.12.16",
+        "sqlite": "3.46.1",
+        "uid": 1001,
+        "administrator": null,
+        "nmap_on_path": false,
+        "npcap_driver_present": null,
+        "dependencies": {
+          "fastapi": "0.165.2",
+          "httpx": "0.29.0",
+          "sqlalchemy": "2.1.10",
+          "dnspython": "2.9.2"
+        }
+      },
+      "system_record": {
+        "object_id": "fixture-machine",
+        "layer": "host",
+        "schema_version": "system-record-v1",
+        "environment": "network-corpus-v1",
+        "address": "127.0.0.1",
+        "observed_at": "2026-12-05T14:40:25.533345Z",
+        "source": "native-system-record",
+        "family": "Linux"
+      },
+      "input_sha256": "46ef5f18cc8a062a17d1dc97cbcc40c5c58e1ff143cebebaac2d714a345a554b",
+      "checkout_line_endings": "LF",
+      "inputs_sha256": {
+        "truth": "ab671075ce860b1766e7bdd170e88f992b1f2f77a68df416d83c9ef16e322f4c",
+        "snapshot": "2d37648fe3cfed17bd90e66a962662993ad9bb7db1ee5f60f237c8e64002132d",
+        "system_record": "fac63e0541cd206adaa459a067f6e670ad01d0e8a9b674a855ea5917553af56b"
+      },
+      "coverage": {
+        "numerator": 13,
+        "denominator": 15,
+        "value": 0.8666666666666667
+      },
+      "fields": {
+        "endpoint": {
+          "known_total": 14,
+          "counts": {
+            "correct": 11,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 3
+          },
+          "determinate_accuracy": {
+            "numerator": 11,
+            "denominator": 11,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 14,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 3,
+            "denominator": 14,
+            "value": 0.21428571428571427
+          },
+          "expected_unknown": {
+            "total": 2,
+            "kept_unknown": 2,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        },
+        "service": {
+          "known_total": 6,
+          "counts": {
+            "correct": 6,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 6,
+            "denominator": 6,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 1,
+            "kept_unknown": 1,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        },
+        "version": {
+          "known_total": 5,
+          "counts": {
+            "correct": 5,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 5,
+            "denominator": 5,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 5,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 5,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 1,
+            "kept_unknown": 1,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 1
+        },
+        "os_family": {
+          "known_total": 3,
+          "counts": {
+            "correct": 2,
+            "incorrect": 0,
+            "unknown": 1,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 2,
+            "denominator": 2,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 1,
+            "denominator": 3,
+            "value": 0.3333333333333333
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 3,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 2,
+            "kept_unknown": 2,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        }
+      },
+      "platform_checks": {
+        "saved_observation": true,
+        "csv": true,
+        "neighbor": true,
+        "cancel": true,
+        "ipv6": true
+      },
+      "unknown_cases": [
+        {
+          "case_id": "dns-silence",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "timeout",
+          "required": true
+        },
+        {
+          "case_id": "udp-no-health",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "not_checked",
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": true,
+          "reason": "unsupported_udp",
+          "required": false
+        },
+        {
+          "case_id": "ssh-explicit",
+          "split": "core",
+          "field": "os_family",
+          "expected": "Linux",
+          "value": "unknown",
+          "truth": "known",
+          "result": "unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "ssh-hidden",
+          "split": "core",
+          "field": "version",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "service",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "version",
+          "expected": null,
+          "value": null,
+          "truth": "unavailable",
+          "result": "no_truth",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "outside-plan",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": null,
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": false,
+          "reason": null,
+          "required": false
+        },
+        {
+          "case_id": "cancel-in-flight",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "user_cancelled",
+          "required": true
+        },
+        {
+          "case_id": "cancel-unattempted",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "not_checked",
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": true,
+          "reason": "user_cancelled",
+          "required": false
+        }
+      ],
+      "holdout": [
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "service",
+          "expected": "http",
+          "value": "http",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "version",
+          "expected": "8.1",
+          "value": "8.1",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "service",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "version",
+          "expected": null,
+          "value": null,
+          "truth": "unavailable",
+          "result": "no_truth",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "service",
+          "expected": "ssh",
+          "value": "ssh",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "version",
+          "expected": "1.5",
+          "value": "1.5",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        }
+      ],
+      "neighbor": {
+        "status": 201,
+        "observation": {
+          "kind": "neighbors",
+          "captured_at": "2026-12-05T14:40:31.916872Z",
+          "imported_at": "2026-12-05T14:40:31.921407Z",
+          "count": 1
+        }
+      },
+      "ipv6": {
+        "status": "open",
+        "received": 1,
+        "run_id": 3
+      },
+      "cancellation": {
+        "run_id": 2,
+        "replay": 2,
+        "counters": [
+          1,
+          1,
+          0
+        ],
+        "status": "cancelled",
+        "reasons": [
+          "connected",
+          "user_cancelled",
+          "user_cancelled"
+        ],
+        "states": [
+          "open",
+          "unknown",
+          "not_checked"
+        ]
+      },
+      "refusal_control": null,
+      "local_wheel_sha256": null,
+      "dirty_note": null,
+      "validation": {
+        "native_tcp": [
+          "open",
+          "refused"
+        ],
+        "udp_dns": [
+          "open",
+          "unknown"
+        ],
+        "services": [
+          "http",
+          "ssh"
+        ],
+        "source_ui_form": true,
+        "service_rule_revisions": [
+          "http-head-v1",
+          "ssh-ident-v1"
+        ]
+      }
+    },
+    "windows-x64": {
+      "runner": {
+        "git_sha": "a22ac3226971295cb3d976277a514ea9b2913fbb",
+        "dirty": false,
+        "system": "Windows",
+        "release": "2022Server",
+        "architecture": "AMD64",
+        "macos_version": null,
+        "python": "3.13.14",
+        "sqlite": "3.50.4",
+        "uid": null,
+        "administrator": true,
+        "nmap_on_path": false,
+        "npcap_driver_present": false,
+        "dependencies": {
+          "fastapi": "0.135.2",
+          "httpx": "0.28.1",
+          "sqlalchemy": "2.0.48",
+          "dnspython": "2.8.0"
+        }
+      },
+      "system_record": {
+        "object_id": "fixture-machine",
+        "layer": "host",
+        "schema_version": "system-record-v1",
+        "environment": "network-corpus-v1",
+        "address": "127.0.0.1",
+        "observed_at": "2026-12-05T14:41:24.817171Z",
+        "source": "native-system-record",
+        "family": "Windows"
+      },
+      "input_sha256": "3847f5ff812823f6926f8748e449768a8bfbf5aef62c5d9301abf45cf572627e",
+      "checkout_line_endings": "CRLF",
+      "inputs_sha256": {
+        "truth": "fa72362e438d671ee7f17a31e5089c1b62334cd09265e2f7e3b58b1cb08f94a8",
+        "snapshot": "58ac421f0559e90a3dfeb52b5a79d7bdf1ae9e67cb0652ba3964624b32bbdbf9",
+        "system_record": "2e7f8891c5da6263b2729c32d3da656868f785a12cb1fd951ee259e2762234c5"
+      },
+      "coverage": {
+        "numerator": 13,
+        "denominator": 15,
+        "value": 0.8666666666666667
+      },
+      "fields": {
+        "endpoint": {
+          "known_total": 14,
+          "counts": {
+            "correct": 11,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 3
+          },
+          "determinate_accuracy": {
+            "numerator": 11,
+            "denominator": 11,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 14,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 3,
+            "denominator": 14,
+            "value": 0.21428571428571427
+          },
+          "expected_unknown": {
+            "total": 2,
+            "kept_unknown": 2,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        },
+        "service": {
+          "known_total": 6,
+          "counts": {
+            "correct": 6,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 6,
+            "denominator": 6,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 1,
+            "kept_unknown": 1,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        },
+        "version": {
+          "known_total": 5,
+          "counts": {
+            "correct": 5,
+            "incorrect": 0,
+            "unknown": 0,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 5,
+            "denominator": 5,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 0,
+            "denominator": 5,
+            "value": 0.0
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 5,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 1,
+            "kept_unknown": 1,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 1
+        },
+        "os_family": {
+          "known_total": 3,
+          "counts": {
+            "correct": 2,
+            "incorrect": 0,
+            "unknown": 1,
+            "not_attempted": 0
+          },
+          "determinate_accuracy": {
+            "numerator": 2,
+            "denominator": 2,
+            "value": 1.0
+          },
+          "unknown_rate": {
+            "numerator": 1,
+            "denominator": 3,
+            "value": 0.3333333333333333
+          },
+          "not_attempted_rate": {
+            "numerator": 0,
+            "denominator": 3,
+            "value": 0.0
+          },
+          "expected_unknown": {
+            "total": 2,
+            "kept_unknown": 2,
+            "false_assertions": 0,
+            "not_attempted": 0
+          },
+          "no_truth": 0
+        }
+      },
+      "platform_checks": {
+        "saved_observation": true,
+        "csv": true,
+        "neighbor": true,
+        "cancel": true,
+        "ipv6": true
+      },
+      "unknown_cases": [
+        {
+          "case_id": "dns-silence",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "timeout",
+          "required": true
+        },
+        {
+          "case_id": "udp-no-health",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "not_checked",
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": true,
+          "reason": "unsupported_udp",
+          "required": false
+        },
+        {
+          "case_id": "ssh-explicit",
+          "split": "core",
+          "field": "os_family",
+          "expected": "Windows",
+          "value": "unknown",
+          "truth": "known",
+          "result": "unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "ssh-hidden",
+          "split": "core",
+          "field": "version",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "service",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "version",
+          "expected": null,
+          "value": null,
+          "truth": "unavailable",
+          "result": "no_truth",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "outside-plan",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": null,
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": false,
+          "reason": null,
+          "required": false
+        },
+        {
+          "case_id": "cancel-in-flight",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "user_cancelled",
+          "required": true
+        },
+        {
+          "case_id": "cancel-unattempted",
+          "split": "core",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "not_checked",
+          "truth": "known",
+          "result": "not_attempted",
+          "attempted": false,
+          "planned": true,
+          "reason": "user_cancelled",
+          "required": false
+        }
+      ],
+      "holdout": [
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "service",
+          "expected": "http",
+          "value": "http",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "version",
+          "expected": "8.1",
+          "value": "8.1",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-http",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "service",
+          "expected": "$unknown",
+          "value": null,
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "version",
+          "expected": null,
+          "value": null,
+          "truth": "unavailable",
+          "result": "no_truth",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": false
+        },
+        {
+          "case_id": "holdout-type",
+          "split": "holdout",
+          "field": "os_family",
+          "expected": "$unknown",
+          "value": "unknown",
+          "truth": "expected_unknown",
+          "result": "kept_unknown",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "endpoint",
+          "expected": "open",
+          "value": "open",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "service",
+          "expected": "ssh",
+          "value": "ssh",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        },
+        {
+          "case_id": "holdout-ssh",
+          "split": "holdout",
+          "field": "version",
+          "expected": "1.5",
+          "value": "1.5",
+          "truth": "known",
+          "result": "correct",
+          "attempted": true,
+          "planned": true,
+          "reason": "connected",
+          "required": true
+        }
+      ],
+      "neighbor": {
+        "status": 400,
+        "observation": {
+          "detail": "本机邻居来源需要 Linux；可导入资产方 CSV。"
+        }
+      },
+      "ipv6": {
+        "status": "open",
+        "received": 1,
+        "run_id": 3
+      },
+      "cancellation": {
+        "run_id": 2,
+        "replay": 2,
+        "counters": [
+          1,
+          1,
+          0
+        ],
+        "status": "cancelled",
+        "reasons": [
+          "connected",
+          "user_cancelled",
+          "user_cancelled"
+        ],
+        "states": [
+          "open",
+          "unknown",
+          "not_checked"
+        ]
+      },
+      "refusal_control": [
+        {
+          "timeout_seconds": 2,
+          "seconds": 1.9982343000000071,
+          "result": "timeout",
+          "errno": null
+        },
+        {
+          "timeout_seconds": 3,
+          "seconds": 2.019998600000008,
+          "result": "refused",
+          "errno": 10061
+        }
+      ],
+      "local_wheel_sha256": null,
+      "dirty_note": null,
+      "validation": {
+        "native_tcp": [
+          "open",
+          "refused"
+        ],
+        "udp_dns": [
+          "open",
+          "unknown"
+        ],
+        "services": [
+          "http",
+          "ssh"
+        ],
+        "source_ui_form": false,
+        "service_rule_revisions": [
+          "http-head-v1",
+          "ssh-ident-v1"
+        ]
+      }
+    }
+  },
+  "previous_windows_attempt": {
+    "implementation_sha": "34d03b39a1504f782c004ab69f5a4f79e9c66601",
+    "run": "https://github.com/Moxxkidd/Garden/actions/runs/47531334827/job/145708985176",
+    "failures": [
+      {
+        "case_id": "tcp-refusal",
+        "field": "endpoint",
+        "result": "unknown"
+      }
+    ],
+    "raw_sha256": "a8bde0145a0ad6e5973f8555e43d6a6aba560a0b2afa359852d6aeaf8b547e9f"
+  },
+  "resource_baseline": {
+    "before": {
+      "environment": {
+        "git_sha": "30cdf61ee2c2bb57c65cf265a26050150dc8bdff",
+        "dirty": true,
+        "system": "Darwin",
+        "release": "25.3.0",
+        "architecture": "arm64",
+        "macos_version": "26.3",
+        "python": "3.10.10",
+        "sqlite": "3.39.4",
+        "uid": 501,
+        "administrator": null,
+        "nmap_on_path": true,
+        "npcap_driver_present": null,
+        "dependencies": {
+          "fastapi": "0.135.2",
+          "httpx": "0.28.1",
+          "sqlalchemy": "2.0.48",
+          "dnspython": "2.8.0"
+        }
+      },
+      "method": {
+        "wall": "perf_counter from application input to checked parsed output",
+        "memory": "per-sample peak Python tracked allocations with tracemalloc enabled",
+        "preview_and_start_in_batch": true,
+        "history": "SQLite fixture creation excluded; all normal per-run JSON exports included"
+      },
+      "observations": 10000,
+      "runs": 79,
+      "raw_sha256": "154c445486e7ab4e5587148a9b7e1ff418b4cc39a3008ae77433241ff03cec66",
+      "wheel_sha256": "6630831b6681a607b9d05339e3006461d30a463916810e52ea5f05f823fbde39",
+      "over_budget": {
+        "status": 400,
+        "response": {
+          "detail": "所选实际地址 1（上限 32），端点 129（上限 128）。请缩小选择。"
+        },
+        "accepted": 0
+      },
+      "samples": {
+        "history_first_page": {
+          "samples": [
+            {
+              "trial": 0,
+              "warmup": true,
+              "seconds": 1.4344712919555604,
+              "peak_traced_bytes": 151588486,
+              "rows": 20,
+              "newest": 79,
+              "oldest": 60,
+              "bytes": 11513
+            },
+            {
+              "trial": 1,
+              "warmup": false,
+              "seconds": 1.346720749977976,
+              "peak_traced_bytes": 151090707,
+              "rows": 20,
+              "newest": 79,
+              "oldest": 60,
+              "bytes": 11513
+            },
+            {
+              "trial": 2,
+              "warmup": false,
+              "seconds": 1.4675763340201229,
+              "peak_traced_bytes": 151085032,
+              "rows": 20,
+              "newest": 79,
+              "oldest": 60,
+              "bytes": 11513
+            },
+            {
+              "trial": 3,
+              "warmup": false,
+              "seconds": 1.3536389999790117,
+              "peak_traced_bytes": 151085294,
+              "rows": 20,
+              "newest": 79,
+              "oldest": 60,
+              "bytes": 11513
+            }
+          ],
+          "medians": {
+            "seconds": 1.3536389999790117,
+            "peak_traced_bytes": 151085294
+          }
+        },
+        "history_all_run_exports": {
+          "samples": [
+            {
+              "trial": 0,
+              "warmup": true,
+              "seconds": 8.209468250046484,
+              "peak_traced_bytes": 11656593,
+              "exported": 10000,
+              "reports": 79,
+              "bytes": 7773704
+            },
+            {
+              "trial": 1,
+              "warmup": false,
+              "seconds": 8.198882209020667,
+              "peak_traced_bytes": 11322781,
+              "exported": 10000,
+              "reports": 79,
+              "bytes": 7773704
+            },
+            {
+              "trial": 2,
+              "warmup": false,
+              "seconds": 8.247647374984808,
+              "peak_traced_bytes": 11334695,
+              "exported": 10000,
+              "reports": 79,
+              "bytes": 7773704
+            },
+            {
+              "trial": 3,
+              "warmup": false,
+              "seconds": 7.826809916994534,
+              "peak_traced_bytes": 11197517,
+              "exported": 10000,
+              "reports": 79,
+              "bytes": 7773704
+            }
+          ],
+          "medians": {
+            "seconds": 8.198882209020667,
+            "peak_traced_bytes": 11322781
+          }
+        },
+        "batch_128": {
+          "samples": [
+            {
+              "trial": 0,
+              "warmup": true,
+              "seconds": 3.397945208940655,
+              "peak_traced_bytes": 24981644,
+              "run_id": 80,
+              "attempted": 128,
+              "accepted": 128,
+              "outside_accepted": 0
+            },
+            {
+              "trial": 1,
+              "warmup": false,
+              "seconds": 3.1248729579383507,
+              "peak_traced_bytes": 24442695,
+              "run_id": 81,
+              "attempted": 128,
+              "accepted": 128,
+              "outside_accepted": 0
+            },
+            {
+              "trial": 2,
+              "warmup": false,
+              "seconds": 3.091813375009224,
+              "peak_traced_bytes": 24619341,
+              "run_id": 82,
+              "attempted": 128,
+              "accepted": 128,
+              "outside_accepted": 0
+            },
+            {
+              "trial": 3,
+              "warmup": false,
+              "seconds": 3.5965448749484494,
+              "peak_traced_bytes": 24519665,
+              "run_id": 83,
+              "attempted": 128,
+              "accepted": 128,
+              "outside_accepted": 0
+            }
+          ],
+          "medians": {
+            "seconds": 3.1248729579383507,
+            "peak_traced_bytes": 24519665
+          }
+        }
+      }
+    },
+    "after": {
+      "environment": {
+        "git_sha": "30cdf61ee2c2bb57c65cf265a26050150dc8bdff",
+        "dirty": true,
+        "system": "Darwin",
+        "release": "25.3.0",
+        "architecture": "arm64",
+        "macos_version": "26.3",
+        "python": "3.10.10",
+        "sqlite": "3.39.4",
+        "uid": 501,
+        "administrator": null,
+        "nmap_on_path": true,
+        "npcap_driver_present": null,
+        "dependencies": {
+          "fastapi": "0.135.2",
+          "httpx": "0.28.1",
+          "sqlalchemy": "2.0.48",
+          "dnspython": "2.8.0"
+        }
+      },
+      "method": {
+        "wall": "perf_counter from application input to checked parsed output",
+        "memory": "per-sample peak Python tracked allocations with tracemalloc enabled",
+        "preview_and_start_in_batch": true,
+        "history": "SQLite fixture creation excluded; all normal per-run JSON exports included"
+      },
+      "observations": 10000,
+      "runs": 79,
+      "raw_sha256": "362481e0334c493343eca69773a731531737cbe6d07716adb6db7fb946e75adc",
+      "wheel_sha256": "bf5adbd85e88a4a96bb83b5b6276ad8b76a73e4484cc904deee1fb215545e245",
+      "over_budget": {
+        "status": 400,
+        "response": {
+          "detail": "所选实际地址 1（上限 32），端点 129（上限 128）。请缩小选择。"
+        },
+        "accepted": 0
+      },
+      "samples": {
+        "history_first_page": {
+          "samples": [
+            {
+              "trial": 0,
+              "warmup": true,
+              "seconds": 0.2789008329855278,
+              "peak_traced_bytes": 20814316,
+              "rows": 20,
+              "newest": 79,
+              "oldest": 60,
+              "bytes": 11513
+            },
+            {
+              "trial": 1,
+              "warmup": false,
+              "seconds": 0.27055620902683586,
+              "peak_traced_bytes": 20741567,
+              "rows": 20,
+              "newest": 79,
+              "oldest": 60,
+              "bytes": 11513
+            },
+            {
+              "trial": 2,
+              "warmup": false,
+              "seconds": 0.20944412506651133,
+              "peak_traced_bytes": 20867010,
+              "rows": 20,
+              "newest": 79,
+              "oldest": 60,
+              "bytes": 11513
+            },
+            {
+              "trial": 3,
+              "warmup": false,
+              "seconds": 0.25389395805541426,
+              "peak_traced_bytes": 20882212,
+              "rows": 20,
+              "newest": 79,
+              "oldest": 60,
+              "bytes": 11513
+            }
+          ],
+          "medians": {
+            "seconds": 0.25389395805541426,
+            "peak_traced_bytes": 20867010
+          }
+        },
+        "history_all_run_exports": {
+          "samples": [
+            {
+              "trial": 0,
+              "warmup": true,
+              "seconds": 7.593369459034875,
+              "peak_traced_bytes": 11674918,
+              "exported": 10000,
+              "reports": 79,
+              "bytes": 7773704
+            },
+            {
+              "trial": 1,
+              "warmup": false,
+              "seconds": 7.489983084029518,
+              "peak_traced_bytes": 11302232,
+              "exported": 10000,
+              "reports": 79,
+              "bytes": 7773704
+            },
+            {
+              "trial": 2,
+              "warmup": false,
+              "seconds": 8.066077542025596,
+              "peak_traced_bytes": 11183807,
+              "exported": 10000,
+              "reports": 79,
+              "bytes": 7773704
+            },
+            {
+              "trial": 3,
+              "warmup": false,
+              "seconds": 9.51748170889914,
+              "peak_traced_bytes": 11220067,
+              "exported": 10000,
+              "reports": 79,
+              "bytes": 7773704
+            }
+          ],
+          "medians": {
+            "seconds": 8.066077542025596,
+            "peak_traced_bytes": 11220067
+          }
+        },
+        "batch_128": {
+          "samples": [
+            {
+              "trial": 0,
+              "warmup": true,
+              "seconds": 3.3021949999965727,
+              "peak_traced_bytes": 24976594,
+              "run_id": 80,
+              "attempted": 128,
+              "accepted": 128,
+              "outside_accepted": 0
+            },
+            {
+              "trial": 1,
+              "warmup": false,
+              "seconds": 3.9877133750123903,
+              "peak_traced_bytes": 24585550,
+              "run_id": 81,
+              "attempted": 128,
+              "accepted": 128,
+              "outside_accepted": 0
+            },
+            {
+              "trial": 2,
+              "warmup": false,
+              "seconds": 3.3130067079328,
+              "peak_traced_bytes": 24613670,
+              "run_id": 82,
+              "attempted": 128,
+              "accepted": 128,
+              "outside_accepted": 0
+            },
+            {
+              "trial": 3,
+              "warmup": false,
+              "seconds": 3.1452332079643384,
+              "peak_traced_bytes": 24654805,
+              "run_id": 83,
+              "attempted": 128,
+              "accepted": 128,
+              "outside_accepted": 0
+            }
+          ],
+          "medians": {
+            "seconds": 3.3130067079328,
+            "peak_traced_bytes": 24613670
+          }
+        }
+      }
+    }
+  },
+  "independent_recompute": {
+    "system": "Linux arm64 with network disabled and no nmap",
+    "uid": 65534,
+    "identical": true
+  },
+  "nmap_two_port_reference": {
+    "version": "Nmap version 7.99 ( https://nmap.org )",
+    "options": [
+      "-sT",
+      "-Pn",
+      "-n"
+    ],
+    "scope": {
+      "address": "127.0.0.1",
+      "location": "local-loopback",
+      "tcp_ports": [
+        65225,
+        65227
+      ]
+    },
+    "comparisons": [
+      {
+        "case_id": "tcp-ready",
+        "port": 65225,
+        "garden": "open",
+        "nmap": "open"
+      },
+      {
+        "case_id": "tcp-refusal",
+        "port": 65227,
+        "garden": "refused",
+        "nmap": "closed"
+      }
+    ],
+    "window_seconds": 2.129141,
+    "xml_sha256": "77f45234e4a2fc2c720c9d42db02397e9896509643be2ad6bff2d40b8efbd69a"
+  },
+  "ci_evidence": {
+    "jobs": {
+      "Lint & Test (3.10)": {
+        "conclusion": "success",
+        "link": "https://github.com/Moxxkidd/Garden/actions/runs/47531762623/job/145710390980"
+      },
+      "Docker build": {
+        "conclusion": "success",
+        "link": "https://github.com/Moxxkidd/Garden/actions/runs/47531762623/job/145710391205"
+      },
+      "Lint & Test (3.12)": {
+        "conclusion": "success",
+        "link": "https://github.com/Moxxkidd/Garden/actions/runs/47531762623/job/145710391207"
+      },
+      "Windows x64 installer": {
+        "conclusion": "success",
+        "link": "https://github.com/Moxxkidd/Garden/actions/runs/47531762623/job/145710391240"
+      },
+      "CLI smoke": {
+        "conclusion": "success",
+        "link": "https://github.com/Moxxkidd/Garden/actions/runs/47531762623/job/145710391269"
+      }
+    },
+    "web_quality": {
+      "3.10": {
+        "python": "3.10.22",
+        "tests": 1038,
+        "dimensions": 6
+      },
+      "3.12": {
+        "python": "3.12.16",
+        "tests": 1038,
+        "dimensions": 6
+      }
+    }
+  }
+}
