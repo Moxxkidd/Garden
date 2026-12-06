@@ -559,6 +559,7 @@ fn close_app(app: &AppHandle) {
     });
 }
 fn main() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             show_existing(app)
