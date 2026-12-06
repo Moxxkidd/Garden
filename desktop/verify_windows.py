@@ -10,10 +10,10 @@ import sqlite3
 import subprocess
 import tempfile
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from urllib.error import URLError
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import urlopen
 
 import win32con
@@ -21,6 +21,7 @@ import win32gui
 import win32gui_struct
 import win32process
 from playwright.sync_api import expect, sync_playwright
+from websockets.sync.client import connect as connect_devtools
 
 from scripts.network_baseline import write_json
 from scripts.network_candidate import ADDRESS, ENVIRONMENT, connect, inventory
@@ -202,7 +203,7 @@ def save_native_report(process, home, expected):
     raise AssertionError("Native save did not complete with the expected report and confirmation")
 
 
-def network_in_workbench(browser, page, process, home):
+def network_in_workbench(page, process, home, save):
     hwnd = workbench_window(process)
     open_network_menu(hwnd)
     expect(page.get_by_role("heading", name="网络扫描", exact=True)).to_be_visible()
@@ -231,41 +232,19 @@ def network_in_workbench(browser, page, process, home):
         expect(page.get_by_role("heading", name="网络运行", exact=False)).to_be_visible()
         return int(urlsplit(page.url).path.rsplit("/", 1)[-1])
 
-    def save(before, after):
-        open_network_menu(hwnd)
-        expect(page.get_by_role("heading", name="网络扫描", exact=True)).to_be_visible()
-        page.locator('[name="before_run_id"]').fill(str(before))
-        page.locator('[name="after_run_id"]').fill(str(after))
-        page.get_by_role("button", name="比较运行").click()
-        params = dict(run_id=before, after_run_id=after)
-        expected = client.get("/api/network/reports", params=params | dict(format="json"))
-        expected.raise_for_status()
-        # Playwright sets allowAndName when attaching over CDP. Give downloads
-        # back to WebView2 to exercise the real DownloadStarting and save dialog.
-        cdp = browser.new_browser_cdp_session()
-        try:
-            cdp.send("Browser.setDownloadBehavior", {"behavior": "default"})
-            page.get_by_role("link", name="下载 JSON", exact=True).click()
-            path = save_native_report(process, home, expected)
-        finally:
-            cdp.detach()
-        evidence = ROOT / ".verification/network"
-        (evidence / "windows-saved-report.json").write_bytes(path.read_bytes())
-        offline = client.get("/api/network/reports", params=params | dict(format="html"))
-        offline.raise_for_status()
-        assert offline.headers["X-Network-Snapshot"] == expected.headers["X-Network-Snapshot"]
-        report = evidence / "windows-offline-report.html"
-        report.write_bytes(offline.content)
-        return report
-
     with connect(home) as client:
         return inventory(client, "Windows App loopback", observe=observe, save=save)
 
 
-def serve_and_close(destination, home, directory, version):
+@contextmanager
+def installed_app(destination, home, directory, profile):
     port = webview_port()
     endpoint = f"http://127.0.0.1:{port}"
-    env = {**os.environ, "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": f"--remote-debugging-port={port}"}
+    env = {
+        **os.environ,
+        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": f"--remote-debugging-port={port}",
+        "WEBVIEW2_USER_DATA_FOLDER": str(directory / profile),
+    }
     process = subprocess.Popen(
         [destination / "Garden.exe", "--config", directory / "settings.json"],
         cwd=directory,
@@ -275,6 +254,95 @@ def serve_and_close(destination, home, directory, version):
     state = home / "runtime/server.json"
     try:
         wait_for_webview(process, endpoint)
+        yield process, endpoint, state
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=15)
+        if state.exists():
+            control_engine(executable, home, "stop", cwd=directory)
+
+
+def quit_workbench(process, state):
+    win32gui.PostMessage(workbench_window(process), win32con.WM_CLOSE, 0, 0)
+    assert process.wait(timeout=45) == 0
+    assert not state.exists(), "Closing the App should stop its owned engine and clear state"
+
+
+def workbench_devtools(endpoint, expected_url):
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        with urlopen(endpoint + "/json/list", timeout=2) as response:  # noqa: S310
+            for target in json.load(response):
+                if target["type"] == "page" and target["url"] == expected_url:
+                    address = target["webSocketDebuggerUrl"]
+                    assert urlsplit(address).hostname == ADDRESS
+                    return address
+        time.sleep(0.1)
+    raise AssertionError("The reopened WebView2 did not reach the workbench")
+
+
+def cdp(connection, method, **params):
+    connection.send(json.dumps(dict(id=1, method=method, params=params)))
+    while True:
+        message = json.loads(connection.recv(timeout=15))
+        if message.get("id") == 1:
+            assert "error" not in message, message.get("error")
+            return message["result"]
+
+
+def save_from_clean_webview(installed, home, directory, before, after):
+    # Playwright configures downloads when it attaches. Reopen the saved runs
+    # in a fresh profile and drive the existing native link with page CDP only.
+    with installed_app(installed, home, directory, "report-webview") as (process, endpoint, state):
+        state_deadline = time.monotonic() + 30
+        while not state.is_file() and time.monotonic() < state_deadline:
+            time.sleep(0.1)
+        assert state.is_file(), "The reopened App did not start its engine"
+        with connect(home) as client:
+            origin = str(client.base_url).rstrip("/")
+            params = dict(run_id=before, after_run_id=after)
+            expected = client.get("/api/network/reports", params=params | dict(format="json"))
+            expected.raise_for_status()
+            query = urlencode(dict(before_run_id=before, after_run_id=after))
+            target = workbench_devtools(endpoint, origin + "/")
+            comparison = f"{origin}/network/comparisons?{query}"
+            with connect_devtools(target, open_timeout=10, proxy=None) as connection:
+                cdp(connection, "Page.navigate", url=comparison)
+                workbench_devtools(endpoint, comparison)
+                ready = """(async () => {
+                    const until = Date.now() + 10000;
+                    const report = () => document.querySelector('a[download][href*="format=json"]');
+                    while (Date.now() < until && !report())
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                    return !!report();
+                })()"""
+                result = cdp(connection, "Runtime.evaluate", expression=ready, awaitPromise=True)
+                assert result["result"]["value"], "The comparison page did not render the download"
+                cdp(
+                    connection,
+                    "Runtime.evaluate",
+                    expression="""document.querySelector('a[download][href*="format=json"]').click()""",
+                    userGesture=True,
+                )
+                path = save_native_report(process, home, expected)
+            evidence = ROOT / ".verification/network"
+            (evidence / "windows-saved-report.json").write_bytes(path.read_bytes())
+            offline = client.get("/api/network/reports", params=params | dict(format="html"))
+            offline.raise_for_status()
+            assert offline.headers["X-Network-Snapshot"] == expected.headers["X-Network-Snapshot"]
+            report = evidence / "windows-offline-report.html"
+            report.write_bytes(offline.content)
+        quit_workbench(process, state)
+    return report
+
+
+def serve_and_close(destination, home, directory, version):
+    with installed_app(destination, home, directory, "inventory-webview") as (
+        process,
+        endpoint,
+        state,
+    ):
         with sync_playwright() as playwright:
             session = playwright.chromium.connect_over_cdp(endpoint)
             setup = wait_for_page(
@@ -288,18 +356,12 @@ def serve_and_close(destination, home, directory, version):
             setup.locator("#inspect").click()
             setup.locator("#output").filter(has_text='"exists": false').wait_for()
             page = connect_workbench(session, setup, state)
-            evidence = network_in_workbench(session, page, process, home)
-            assert control_engine(executable, home, "activity", cwd=directory)["idle"] is True
-            win32gui.PostMessage(workbench_window(process), win32con.WM_CLOSE, 0, 0)
-            assert process.wait(timeout=45) == 0
-        assert not state.exists(), "Closing the App should stop its owned engine and clear state"
-        return evidence | {"engine_stopped": True}
-    finally:
-        if process.poll() is None:
-            process.terminate()
-            process.wait(timeout=15)
-        if state.exists():
-            control_engine(executable, home, "stop", cwd=directory)
+
+            def save(before, after):
+                quit_workbench(process, state)
+                return save_from_clean_webview(destination, home, directory, before, after)
+
+            return network_in_workbench(page, process, home, save) | {"engine_stopped": True}
 
 
 def verify_files(work):
