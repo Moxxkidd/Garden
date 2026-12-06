@@ -170,11 +170,19 @@ def save_native_report(process, home, expected):
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         if destination.is_file() and destination.read_bytes() == expected.content:
-            if confirmation := native_dialogs(process).get("Garden"):
-                accept_dialog(confirmation)
-                return destination
+            (ROOT / ".verification/network/windows-saved-report.html").write_bytes(expected.content)
+            print("Native save wrote the expected report bytes", flush=True)
+            break
         time.sleep(0.1)
-    raise AssertionError("Native save did not complete with the expected report and confirmation")
+    else:
+        raise AssertionError("Native save did not write the expected report")
+    while time.monotonic() < deadline:
+        if confirmation := native_dialogs(process).get("Garden"):
+            # rfd's TaskDialog allows dismissal through the window close action.
+            win32gui.PostMessage(confirmation, win32con.WM_CLOSE, 0, 0)
+            return destination
+        time.sleep(0.1)
+    raise AssertionError("Native save did not show its confirmation")
 
 
 def network_in_workbench(page, process, home):
@@ -216,9 +224,7 @@ def network_in_workbench(page, process, home):
         expected = client.get("/api/network/reports", params=params)
         expected.raise_for_status()
         page.get_by_role("link", name="下载 HTML", exact=True).click()
-        path = save_native_report(process, home, expected)
-        (ROOT / ".verification/network/windows-saved-report.html").write_bytes(path.read_bytes())
-        return path
+        return save_native_report(process, home, expected)
 
     with connect(home) as client:
         return inventory(client, "Windows App loopback", observe=observe, save=save)
