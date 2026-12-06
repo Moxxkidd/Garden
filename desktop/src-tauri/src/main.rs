@@ -12,8 +12,9 @@ use std::{
         atomic::{AtomicBool, Ordering},
         Mutex,
     },
+    time::Duration,
 };
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, Window};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogResult};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
@@ -175,6 +176,73 @@ fn notice(app: &AppHandle, text: &str) {
         }
     }
 }
+fn save_report(
+    app: &AppHandle,
+    parent: &Window,
+    home: &str,
+    name: &str,
+    write: impl FnOnce(PathBuf) -> std::io::Result<()>,
+) {
+    let destination = app
+        .dialog()
+        .file()
+        .set_parent(parent)
+        .set_title("保存 Garden 报告")
+        .set_directory(PathBuf::from(home).join("reports"))
+        .set_file_name(name)
+        .blocking_save_file();
+    if let Some(target) = destination {
+        let result = target
+            .into_path()
+            .map_err(|error| error.to_string())
+            .and_then(|target| write(target).map_err(|error| error.to_string()));
+        match result {
+            Ok(()) => {
+                notice(app, "导出文件已保存");
+                app.dialog()
+                    .message("文件已保存到您选择的位置。")
+                    .parent(parent)
+                    .title("Garden")
+                    .show(|_| {});
+            }
+            Err(error) => app
+                .dialog()
+                .message(format!("保存失败：{error}"))
+                .parent(parent)
+                .show(|_| {}),
+        }
+    }
+}
+
+async fn fetch_network_report(active: &Runtime, mut url: Url) -> Result<(String, Vec<u8>), String> {
+    let session = Url::parse(&active.browser_url).map_err(|error| error.to_string())?;
+    let token = session.fragment().ok_or("无法确认本地引擎会话。")?;
+    url.set_path("/api/network/reports");
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|error| error.to_string())?;
+    let response = client
+        .get(url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(|error| error.to_string())?;
+    let name = response
+        .headers()
+        .get(reqwest::header::CONTENT_DISPOSITION)
+        .and_then(|header| header.to_str().ok())
+        .and_then(|header| header.strip_prefix("attachment; filename=\""))
+        .and_then(|name| name.strip_suffix('"'))
+        .ok_or("本地引擎未返回报告文件名。")?
+        .to_string();
+    let content = response.bytes().await.map_err(|error| error.to_string())?;
+    Ok((name, content.to_vec()))
+}
+
 fn show_main(app: &AppHandle, active: Runtime) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
         window.close().map_err(|e| e.to_string())?;
@@ -211,6 +279,32 @@ fn show_main(app: &AppHandle, active: Runtime) -> Result<(), String> {
     })
     .on_navigation(move |url| {
         let allowed = url.origin().ascii_serialization() == navigation_origin;
+        if allowed && url.path() == "/network/report-file" {
+            if let (Ok(active), Some(window)) =
+                (runtime(&opener), opener.get_webview_window("main"))
+            {
+                let app = opener.clone();
+                let url = url.clone();
+                let parent = window.as_ref().window().clone();
+                tauri::async_runtime::spawn(async move {
+                    match fetch_network_report(&active, url).await {
+                        Ok((name, contents)) => {
+                            tauri::async_runtime::spawn_blocking(move || {
+                                save_report(&app, &parent, &active.home, &name, |path| {
+                                    fs::write(path, contents)
+                                });
+                            });
+                        }
+                        Err(error) => app
+                            .dialog()
+                            .message(format!("读取报告失败：{error}"))
+                            .parent(&parent)
+                            .show(|_| {}),
+                    }
+                });
+            }
+            return false;
+        }
         if !allowed && matches!(url.scheme(), "http" | "https") {
             let _ = opener.opener().open_url(url.as_str(), None::<&str>);
         }
@@ -283,44 +377,16 @@ fn show_main(app: &AppHandle, active: Runtime) -> Result<(), String> {
                             .unwrap()
                             .1
                             .to_string();
-                        let reports = match runtime(&app) {
-                            Ok(active) => PathBuf::from(active.home).join("reports"),
+                        let active = match runtime(&app) {
+                            Ok(active) => active,
                             Err(error) => {
                                 app.dialog().message(error).show(|_| {});
                                 return;
                             }
                         };
-                        let saved = app
-                            .dialog()
-                            .file()
-                            .set_parent(&parent)
-                            .set_directory(reports)
-                            .set_file_name(name)
-                            .blocking_save_file();
-                        if let Some(target) = saved {
-                            let result =
-                                target
-                                    .into_path()
-                                    .map_err(|e| e.to_string())
-                                    .and_then(|target| {
-                                        fs::copy(&path, target)
-                                            .map(|_| ())
-                                            .map_err(|e| e.to_string())
-                                    });
-                            match result {
-                                Ok(()) => {
-                                    notice(&app, "导出文件已保存");
-                                    app.dialog()
-                                        .message("文件已保存到您选择的位置。")
-                                        .parent(&parent)
-                                        .title("Garden")
-                                        .show(|_| {});
-                                }
-                                Err(e) => {
-                                    app.dialog().message(format!("保存失败：{e}")).show(|_| {})
-                                }
-                            }
-                        }
+                        save_report(&app, &parent, &active.home, &name, |target| {
+                            fs::copy(&path, target).map(|_| ())
+                        });
                         if let Err(error) = fs::remove_file(path) {
                             eprintln!("下载暂存清理失败：{error}");
                         }

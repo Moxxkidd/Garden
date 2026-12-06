@@ -56,15 +56,15 @@
   <p>实际地址 {{ run.scope.address_count }}{% if run.scope.cidr %} · {{ run.scope.cidr }}{% endif %} · 计划 {{ run.coverage.planned }} · 已尝试 {{ run.coverage.attempted }} · 有效 {{ run.coverage.valid }} · 未知 {{ run.coverage.unknown }} · 未执行 {{ run.coverage.not_checked }}</p>
 {% endmacro %}
 {% macro report_controls(run_id, after_run_id=none) %}
-  {% set report_url = "/api/network/reports?run_id=" ~ run_id ~ ("&after_run_id=" ~ after_run_id if after_run_id else "") %}
+  {% set report_url = "/network/report-file?run_id=" ~ run_id ~ ("&after_run_id=" ~ after_run_id if after_run_id else "") %}
   <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
     {% for format in ("json", "csv", "html") %}
-      <a class="rounded border border-slate-300 px-3 py-2" href="{{ report_url }}&amp;format={{ format }}" download hx-boost="false">下载 {{ format | upper }}</a>
+      <a class="rounded border border-slate-300 px-3 py-2" href="{{ report_url }}&amp;format={{ format }}" hx-boost="false">下载 {{ format | upper }}</a>
     {% endfor %}
     <details>
       <summary>包含精确地址（内部清单）</summary>
       {% for format in ("json", "csv", "html") %}
-        <a class="mr-2 underline" href="{{ report_url }}&amp;format={{ format }}&amp;exact_addresses=true" download hx-boost="false">内部 {{ format | upper }}</a>
+        <a class="mr-2 underline" href="{{ report_url }}&amp;format={{ format }}&amp;exact_addresses=true" hx-boost="false">内部 {{ format | upper }}</a>
       {% endfor %}
     </details>
   </div>

@@ -240,8 +240,7 @@ jobs:
           name: network-windows-installer
           path: |
             .verification/network/windows-journey.json
-            .verification/network/windows-saved-report.json
-            .verification/network/windows-offline-report.html
+            .verification/network/windows-saved-report.html
             .verification/package-report.json
           include-hidden-files: true
           if-no-files-found: warn

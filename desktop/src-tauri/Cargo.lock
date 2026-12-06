@@ -1180,6 +1180,7 @@ dependencies = [
 name = "garden-desktop"
 version = "3.0.0"
 dependencies = [
+ "reqwest",
  "serde",
  "serde_json",
  "tauri",

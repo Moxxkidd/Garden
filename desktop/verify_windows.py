@@ -1,7 +1,6 @@
 """Exercise the actual NSIS package on a Windows desktop runner."""
 
 import argparse
-import ctypes
 import hashlib
 import json
 import os
@@ -10,10 +9,10 @@ import sqlite3
 import subprocess
 import tempfile
 import time
-from contextlib import closing, contextmanager
+from contextlib import closing
 from pathlib import Path
 from urllib.error import URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 import win32con
@@ -21,7 +20,6 @@ import win32gui
 import win32gui_struct
 import win32process
 from playwright.sync_api import expect, sync_playwright
-from websockets.sync.client import connect as connect_devtools
 
 from scripts.network_baseline import write_json
 from scripts.network_candidate import ADDRESS, ENVIRONMENT, connect, inventory
@@ -153,46 +151,22 @@ def accept_dialog(hwnd):
     win32gui.PostMessage(button, win32con.BM_CLICK, 0, 0)
 
 
-def dialog_controls(dialog):
-    controls = []
-
-    def collect(hwnd, _):
-        if win32gui.IsWindowVisible(hwnd):
-            label = ctypes.create_unicode_buffer(256)
-            win32gui.SendMessage(hwnd, win32con.WM_GETTEXT, len(label), ctypes.addressof(label))
-            if label.value:
-                controls.append((win32gui.GetClassName(hwnd), label.value))
-
-    win32gui.EnumChildWindows(dialog, collect, None)
-    return controls
-
-
 def save_native_report(process, home, expected):
     # The native panel starts in the Chinese/space data path's reports folder.
     filename = expected.headers["Content-Disposition"].split('"')[1]
     destination = home / "reports" / filename
     assert not destination.exists()
     deadline = time.monotonic() + 20
-    seen = {}
+    seen = set()
     while time.monotonic() < deadline:
-        save = None
-        for title, dialog in native_dialogs(process).items():
-            controls = dialog_controls(dialog)
-            seen[title] = controls
-            if title == "Save As" or any(
-                kind == "Button" and label.replace("&", "") == "Save" for kind, label in controls
-            ):
-                save = dialog
-                break
-            if any("下载失败" in label or "保存失败" in label for _, label in controls):
-                raise AssertionError(f"Garden reported a download failure: {controls}")
-        if save:
+        dialogs = native_dialogs(process)
+        seen.update(dialogs)
+        if save := dialogs.get("保存 Garden 报告"):
             accept_dialog(save)
             break
         time.sleep(0.1)
     else:
-        staging = (home / "runtime/downloads").is_dir()
-        raise AssertionError(f"Native Save As did not appear: dialogs={seen}, staging={staging}")
+        raise AssertionError(f"Garden did not show its native report save dialog: {seen}")
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         if destination.is_file() and destination.read_bytes() == expected.content:
@@ -203,7 +177,7 @@ def save_native_report(process, home, expected):
     raise AssertionError("Native save did not complete with the expected report and confirmation")
 
 
-def network_in_workbench(page, process, home, save):
+def network_in_workbench(page, process, home):
     hwnd = workbench_window(process)
     open_network_menu(hwnd)
     expect(page.get_by_role("heading", name="网络扫描", exact=True)).to_be_visible()
@@ -232,19 +206,28 @@ def network_in_workbench(page, process, home, save):
         expect(page.get_by_role("heading", name="网络运行", exact=False)).to_be_visible()
         return int(urlsplit(page.url).path.rsplit("/", 1)[-1])
 
+    def save(before, after):
+        open_network_menu(hwnd)
+        expect(page.get_by_role("heading", name="网络扫描", exact=True)).to_be_visible()
+        page.locator('[name="before_run_id"]').fill(str(before))
+        page.locator('[name="after_run_id"]').fill(str(after))
+        page.get_by_role("button", name="比较运行").click()
+        params = dict(run_id=before, after_run_id=after, format="html")
+        expected = client.get("/api/network/reports", params=params)
+        expected.raise_for_status()
+        page.get_by_role("link", name="下载 HTML", exact=True).click()
+        path = save_native_report(process, home, expected)
+        (ROOT / ".verification/network/windows-saved-report.html").write_bytes(path.read_bytes())
+        return path
+
     with connect(home) as client:
         return inventory(client, "Windows App loopback", observe=observe, save=save)
 
 
-@contextmanager
-def installed_app(destination, home, directory, profile):
+def serve_and_close(destination, home, directory, version):
     port = webview_port()
     endpoint = f"http://127.0.0.1:{port}"
-    env = {
-        **os.environ,
-        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": f"--remote-debugging-port={port}",
-        "WEBVIEW2_USER_DATA_FOLDER": str(directory / profile),
-    }
+    env = {**os.environ, "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": f"--remote-debugging-port={port}"}
     process = subprocess.Popen(
         [destination / "Garden.exe", "--config", directory / "settings.json"],
         cwd=directory,
@@ -254,95 +237,6 @@ def installed_app(destination, home, directory, profile):
     state = home / "runtime/server.json"
     try:
         wait_for_webview(process, endpoint)
-        yield process, endpoint, state
-    finally:
-        if process.poll() is None:
-            process.terminate()
-            process.wait(timeout=15)
-        if state.exists():
-            control_engine(executable, home, "stop", cwd=directory)
-
-
-def quit_workbench(process, state):
-    win32gui.PostMessage(workbench_window(process), win32con.WM_CLOSE, 0, 0)
-    assert process.wait(timeout=45) == 0
-    assert not state.exists(), "Closing the App should stop its owned engine and clear state"
-
-
-def workbench_devtools(endpoint, expected_url):
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
-        with urlopen(endpoint + "/json/list", timeout=2) as response:  # noqa: S310
-            for target in json.load(response):
-                if target["type"] == "page" and target["url"] == expected_url:
-                    address = target["webSocketDebuggerUrl"]
-                    assert urlsplit(address).hostname == ADDRESS
-                    return address
-        time.sleep(0.1)
-    raise AssertionError("The reopened WebView2 did not reach the workbench")
-
-
-def cdp(connection, method, **params):
-    connection.send(json.dumps(dict(id=1, method=method, params=params)))
-    while True:
-        message = json.loads(connection.recv(timeout=15))
-        if message.get("id") == 1:
-            assert "error" not in message, message.get("error")
-            return message["result"]
-
-
-def save_from_clean_webview(installed, home, directory, before, after):
-    # Playwright configures downloads when it attaches. Reopen the saved runs
-    # in a fresh profile and drive the existing native link with page CDP only.
-    with installed_app(installed, home, directory, "report-webview") as (process, endpoint, state):
-        state_deadline = time.monotonic() + 30
-        while not state.is_file() and time.monotonic() < state_deadline:
-            time.sleep(0.1)
-        assert state.is_file(), "The reopened App did not start its engine"
-        with connect(home) as client:
-            origin = str(client.base_url).rstrip("/")
-            params = dict(run_id=before, after_run_id=after)
-            expected = client.get("/api/network/reports", params=params | dict(format="json"))
-            expected.raise_for_status()
-            query = urlencode(dict(before_run_id=before, after_run_id=after))
-            target = workbench_devtools(endpoint, origin + "/")
-            comparison = f"{origin}/network/comparisons?{query}"
-            with connect_devtools(target, open_timeout=10, proxy=None) as connection:
-                cdp(connection, "Page.navigate", url=comparison)
-                workbench_devtools(endpoint, comparison)
-                ready = """(async () => {
-                    const until = Date.now() + 10000;
-                    const report = () => document.querySelector('a[download][href*="format=json"]');
-                    while (Date.now() < until && !report())
-                        await new Promise(resolve => setTimeout(resolve, 100));
-                    return !!report();
-                })()"""
-                result = cdp(connection, "Runtime.evaluate", expression=ready, awaitPromise=True)
-                assert result["result"]["value"], "The comparison page did not render the download"
-                cdp(
-                    connection,
-                    "Runtime.evaluate",
-                    expression="""document.querySelector('a[download][href*="format=json"]').click()""",
-                    userGesture=True,
-                )
-                path = save_native_report(process, home, expected)
-            evidence = ROOT / ".verification/network"
-            (evidence / "windows-saved-report.json").write_bytes(path.read_bytes())
-            offline = client.get("/api/network/reports", params=params | dict(format="html"))
-            offline.raise_for_status()
-            assert offline.headers["X-Network-Snapshot"] == expected.headers["X-Network-Snapshot"]
-            report = evidence / "windows-offline-report.html"
-            report.write_bytes(offline.content)
-        quit_workbench(process, state)
-    return report
-
-
-def serve_and_close(destination, home, directory, version):
-    with installed_app(destination, home, directory, "inventory-webview") as (
-        process,
-        endpoint,
-        state,
-    ):
         with sync_playwright() as playwright:
             session = playwright.chromium.connect_over_cdp(endpoint)
             setup = wait_for_page(
@@ -356,12 +250,18 @@ def serve_and_close(destination, home, directory, version):
             setup.locator("#inspect").click()
             setup.locator("#output").filter(has_text='"exists": false').wait_for()
             page = connect_workbench(session, setup, state)
-
-            def save(before, after):
-                quit_workbench(process, state)
-                return save_from_clean_webview(destination, home, directory, before, after)
-
-            return network_in_workbench(page, process, home, save) | {"engine_stopped": True}
+            evidence = network_in_workbench(page, process, home)
+            assert control_engine(executable, home, "activity", cwd=directory)["idle"] is True
+            win32gui.PostMessage(workbench_window(process), win32con.WM_CLOSE, 0, 0)
+            assert process.wait(timeout=45) == 0
+        assert not state.exists(), "Closing the App should stop its owned engine and clear state"
+        return evidence | {"engine_stopped": True}
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=15)
+        if state.exists():
+            control_engine(executable, home, "stop", cwd=directory)
 
 
 def verify_files(work):

@@ -261,11 +261,11 @@ def test_full_report_and_two_explicit_same_ip_entry_links(app, monkeypatch):
         page = client.get(
             "/network/comparisons", params={"before_run_id": before, "after_run_id": after}
         )
-        report_link = f"/api/network/reports?run_id={before}&amp;after_run_id={after}"
+        report_link = f"/network/report-file?run_id={before}&amp;after_run_id={after}"
         for fmt in ("json", "csv", "html"):
-            assert f'href="{report_link}&amp;format={fmt}" download hx-boost="false"' in page.text
+            assert f'href="{report_link}&amp;format={fmt}" hx-boost="false"' in page.text
             assert (
-                f'href="{report_link}&amp;format={fmt}&amp;exact_addresses=true" download'
+                f'href="{report_link}&amp;format={fmt}&amp;exact_addresses=true" hx-boost="false"'
                 in page.text
             )
         exports = {
@@ -273,6 +273,12 @@ def test_full_report_and_two_explicit_same_ip_entry_links(app, monkeypatch):
             for fmt in ("json", "csv", "html")
         }
         assert {x.status_code for x in exports.values()} == {200}
+        for fmt, exported in exports.items():
+            download = client.get("/network/report-file", params=params | dict(format=fmt))
+            assert (
+                download.headers["Content-Disposition"] == exported.headers["Content-Disposition"]
+            )
+            assert download.content == exported.content
         assert len({x.headers["X-Network-Snapshot"] for x in exports.values()}) == 1
         report = exports["json"].json()
         header, *records = csv.DictReader(io.StringIO(exports["csv"].text))

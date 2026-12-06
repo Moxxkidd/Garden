@@ -53,6 +53,7 @@ def comparisons_api(
 
 
 @router.get("/api/network/reports")
+@router.get("/network/report-file", include_in_schema=False)
 def report_api(
     run_id: RunID,
     after_run_id: Annotated[int | None, Query(gt=0)] = None,
