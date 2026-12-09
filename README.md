@@ -21,8 +21,8 @@ Garden 支持从一个 HTTP(S) URL 开始，也支持为项目绑定多个入口
 | 核心运行环境 | Python **≥3.10**；最终 CI 验证 Linux Python 3.10 / 3.12 |
 | 11 月 14 日候选 | `8146a43`；两版各 **993 passed**，CLI smoke / Docker build 通过 |
 | 11 月 19 日排查 | 数据目录、安装备份、恢复、清理及部署复测见[实施记录](docs/versions/v2.0.0.md#2026-11-19-发布候选排查) |
-| macOS App | **Apple Silicon / macOS ≥26.0 本地 Beta**，实测 26.3，捆绑 Python 3.12 与 Chromium |
-| Windows App | 用户级 NSIS 安装包，捆绑 Python、Chromium 和 WebView2 离线安装器 |
+| macOS App | Apple Silicon 本地 Beta，构建最低版本 26.0，已实测 26.3，捆绑 Python 3.12 与 Chromium |
+| Windows App | x64 用户级 NSIS，捆绑 Python、Chromium 和 WebView2 离线安装器。实测范围见 [3.0.0 支持矩阵](docs/versions/v3.0/v3.0.0.md#平台与运行边界) |
 | 正式发布 | **尚未发布**；未创建 tag / Release 或上传软件包；正式签名、公证与外部机器验证待完成 |
 
 这里的测试数属于 [2026-11-14 候选 CI](https://github.com/Moxxkidd/Garden/actions/runs/43563921740)。[包清单与 SHA256](docs/quality/v2.0.0-packages.json)记录同一候选的 wheel、sdist 和 DMG。当前没有公开发行包下载入口。
