@@ -132,6 +132,39 @@ body[data-theme="3"] .plot{background:#e5e1fb;color:var(--ink)}
 body[data-theme="3"] .plot:before{background-image:radial-gradient(#60599645 .8px,transparent .9px)}
 
 /* 01 · 经纬. A fixed register, a live reading column, and a compact navigation spine. */
+body[data-theme="0"]{--accent:var(--atlas-ink)}
+body[data-theme="0"]:not([data-tone="4"]){
+ --bg:color-mix(in srgb,var(--accent) 3%,#fbfbfa);
+ --soft:color-mix(in srgb,var(--accent) 3%,white);
+ --tint:color-mix(in srgb,var(--accent) 9%,white);
+ --line:color-mix(in srgb,var(--accent) 8%,#efefef);
+ --ink:color-mix(in srgb,var(--accent) 22%,#202126);
+ --muted:color-mix(in srgb,var(--accent) 18%,#676d73);
+}
+/* Observation and review colors stay independent of the chosen accent. */
+body[data-theme="0"] .c3{color:#234fe1;background:#edf2ff}
+body[data-theme="0"] :is(.c4,.r1,.r3){--muted:#64728a}
+.atlasTones{display:flex;align-items:center;gap:1px;padding-right:16px;border-right:1px solid var(--line)}
+.toneName{font-size:12px;color:var(--muted);margin-right:7px}
+.toneDot{padding:0;width:26px;height:30px;background:none;border-radius:50%}
+.toneDot>i,.toneMenu>i,.toneList i{width:16px;height:16px;display:grid;place-items:center;color:white;background:var(--swatch);border-radius:50%;transition:transform .15s}
+.toneDot[aria-pressed="true"]>i{outline:1px solid var(--swatch);outline-offset:2px}
+.toneDot:hover{background:none}.toneDot:hover>i{transform:scale(1.12)}
+.toneMenu{display:none;font-size:12px;padding:5px 8px;background:var(--soft);color:var(--accent)}
+.toneMenu>i{background:var(--accent)}
+.toneList{display:grid;gap:5px}
+.toneList button{padding:12px 14px;gap:12px;justify-content:start;font-weight:550}
+.toneList button code{margin-left:auto;color:var(--muted);font-size:12px}
+.toneList i{height:22px;width:22px}
+@media(max-width:1180px){
+ .atlasTones{display:none}.toneMenu{display:inline-flex}
+}
+@media(max-width:1020px){
+ .toneMenu{padding:5px;gap:3px}.toneMenu span{display:none}
+}
+@media(max-width:560px){
+ .atlasTop .toneMenu{grid-column:2;grid-row:1;justify-self:end}
+}
 .atlasShell{display:grid;grid-template-columns:76px minmax(0,1fr) auto;grid-template-rows:58px minmax(0,1fr) 28px}
 .atlasTop,.atlasFoot,.darkShell>header,.darkNav,.darkFoot,.folioHead,.studioTop{display:flex;align-items:center;gap:18px}
 .atlasTop{grid-column:1/-1;background:white;border-bottom:1px solid var(--line);padding:0 22px}
@@ -142,9 +175,9 @@ body[data-theme="3"] .plot:before{background-image:radial-gradient(#60599645 .8p
 .rail .icon{width:19px;height:19px}.rail .avatar{margin-top:10px}
 .atlasWork,.darkWork,.folioWork,.studioWork{display:flex;flex-direction:column;min-height:0;min-width:0}
 .atlasWork{padding:0 22px 16px}
-.atlasHeader{border-bottom:1px solid #d9dfea}
+.atlasHeader{border-bottom:1px solid var(--line)}
 .atlasHeader>.between:first-child{padding:23px 0 13px}
-.atlasHeader h1 code{font-size:14px;background:#e2e8f4;color:#55647f;padding:4px 7px;border-radius:6px;vertical-align:middle;margin-left:4px}
+.atlasHeader h1 code{font-size:14px;background:var(--tint);color:var(--accent);padding:4px 7px;border-radius:6px;vertical-align:middle;margin-left:4px}
 .atlasHeader .views{gap:26px}.atlasHeader .views .on{border-bottom-width:3px}
 .atlasShell>.inspector{width:clamp(308px,25.5vw,415px);border-left:1px solid var(--line)}
 .atlasFoot,.darkFoot{grid-column:1/-1;background:white;border-top:1px solid var(--line);font-size:11px;color:var(--muted);padding:0 18px}
@@ -739,7 +772,8 @@ const reviews=['需复核变化','未复核','人工保留','已忽略'];
 const diffs=['新观察到','属性变化','未变化','本轮未观察','无法判断'];
 const channels=['HTML','JS','Sitemap','浏览器'];
 const project='核心业务门户 v2.1';
-const colors=['#2a57ed','#ed8f4a','#376651','#f45743'];
+const atlasTones=[['松柏绿','#145747'],['石墨灰','#36404C'],['赤陶红','#A04532'],['桑椹紫','#763C65'],['钴蓝','#234FE1']];
+const colors=['var(--atlas-ink)','#ed8f4a','#376651','#f45743'];
 // A null identity reading means there was no usable observation.
 // No code or elapsed time is inferred for static declarations.
 const exampleRows=[
@@ -806,7 +840,7 @@ const isAdmin=a=>a.host===hosts[1]&&a.status[2]===200&&a.status.slice(0,2).every
 const filters=['全部资产','仅需复核变化','仅管理员可见 API','有被动迹象','有身份缺测'];
 const matches=[()=>true,a=>a.review===0,isAdmin,a=>!!a.signal,a=>a.status.includes(null)];
 const defaults=()=>({
- theme:0,page:'asset',view:2,explicitView:false,filter:0,query:'',scope:'',method:'',person:2,chosen:0,
+ theme:0,tone:0,page:'asset',view:2,explicitView:false,filter:0,query:'',scope:'',method:'',person:2,chosen:0,
  checked:new Set(),past:[],inspector:true,trace:0,index:0,playing:true,progress:62,activeURL:'https://portal.corp.internal',task:17,
  budget:480,url:'https://'+hosts[0],preset:1,advanced:false,discovery:[true,true,true,false],
  opened:new Set([0]),planStep:1,entry:0,layer:0,format:4,config:false,cycle:0,diff:-1,setup:0,dir:0,os:0,
@@ -1059,9 +1093,34 @@ const appName=()=>`<div class="brand">${mark()}Garden</div>`;
 const cmd=()=>btn('cmd',ico('search')+'<kbd>'+(/Mac/.test(navigator.platform)?'⌘':'Ctrl')+' K</kbd>','cmd','aria-label="命令面板" title="命令面板"');
 const overviewLink=()=>btn('page:home',ico('plus',16)+' 新建任务','primary');
 const navSet=(short=false)=>Object.keys(pages).map((p,i)=>navButton(p,short?['启动台','资产','任务','身份','交付','桌面'][i]:pages[p][0])).join('');
+function toneControls(){
+ const dots=atlasTones.map(([name,hex],i)=>btn('tone:'+i,
+  `<i style="--swatch:${hex}">${i===s.tone?ico('check',12):''}</i>`,'toneDot',
+  `title="${name} · ${hex}" aria-label="${name}" aria-pressed="${i===s.tone}"`)).join('');
+ return `<div class="atlasTones" role="group" aria-label="经纬主题色"><span class="toneName">${atlasTones[s.tone][0]}</span>${dots}</div>
+ ${btn('tones','<i></i><span>主题色</span>'+ico('down',12),'toneMenu','aria-label="选择经纬主题色" aria-haspopup="dialog"')}`;
+}
+function toneList(){
+ return `<div class="toneList">${atlasTones.map(([name,hex],i)=>btn('tone:'+i,
+  `<i style="--swatch:${hex}">${i===s.tone?ico('check'):''}</i>${name}${code(hex)}`,i===s.tone?'active':'',
+  `aria-pressed="${i===s.tone}"`)).join('')}</div>`;
+}
+function setAtlasTone(index){
+ s.tone=index;
+ document.documentElement.style.setProperty('--atlas-ink',atlasTones[index][1]);
+ document.body.dataset.tone=index;
+ // Keep current form values, table selection and scroll position intact.
+ const group=$('.atlasTones');
+ if(!group)return;
+ group.querySelector('.toneName').textContent=atlasTones[index][0];
+ group.querySelectorAll('button').forEach((button,i)=>{
+  button.setAttribute('aria-pressed',String(i===index));
+  button.querySelector('i').innerHTML=i===index?ico('check',12):'';
+ });
+}
 function atlas(){
  return `<div class="atlasShell">
- <div class="atlasTop">${appName()}${modules()}<i class="vRule"></i><b>${project}</b><span class="spacer"></span>${live()}${cmd()}${overviewLink()}</div>
+ <div class="atlasTop">${appName()}${modules()}<i class="vRule"></i><b>${project}</b><span class="spacer"></span>${toneControls()}${live()}${cmd()}${overviewLink()}</div>
  <nav class="rail" aria-label="工作区">${navSet(true)}<span class="spacer"></span>${ib('compare','compare','设计宣言')}<div class="avatar">林</div></nav>
  ${s.page==='asset'?`<div class="atlasWork">
  <div class="atlasHeader"><div class="between"><h1>资产工作台 <code>${assets.length}</code></h1>${coverage()}</div>
@@ -1333,6 +1392,8 @@ function act(action){
  const [type,value,other]=action.split(':'),n=Number(value);
  if(s.sheet==='commands')close();
  switch(type){
+ case 'tones':show('经纬 · 主题色',toneList(),'tones');return;
+ case 'tone':if(s.sheet==='tones')close();setAtlasTone(n);return;
  case 'theme':
  if(dialog.open)close();
  s.theme=n;s.inspector=n===0;
@@ -1511,6 +1572,7 @@ setInterval(()=>{
  document.querySelectorAll('[data-progress]').forEach(el=>el.textContent=s.progress+'%');
  document.querySelectorAll('[data-meter]').forEach(el=>el.style.width=s.progress+'%');
 },3200);
+setAtlasTone(s.tone);
 const route=location.hash.match(/^#([1-4])(?:-(home|asset|task|plan|delivery|setup))?$/);
 if(route){s.theme=Number(route[1])-1;s.page=route[2]||'asset';s.view=s.theme===0?2:0;s.inspector=s.theme===0}
 render(false);
